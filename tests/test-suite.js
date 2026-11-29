@@ -274,6 +274,12 @@ it('should parse material refinement "Only leather"', () => {
   assert(parsed.addedFilters.materials.includes('Leather'), 'Must include Leather in materials');
 });
 
+it('should parse category correction "Show shoes" to Footwear', () => {
+  const parsed = refinementService.fallbackNaturalLanguageParser('Show shoes');
+  assert.strictEqual(parsed.addedFilters.category, 'Footwear');
+  assert.strictEqual(parsed.addedFilters.productTypeGroup, 'footwear');
+});
+
 console.log('\n--- 6. Testing Deterministic Filter State Merging ---');
 
 it('merging updates should preserve unmentioned existing filters (category, material)', () => {

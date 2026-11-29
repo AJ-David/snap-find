@@ -247,6 +247,33 @@ Return ONLY a JSON object matching this schema:
       sortBy = 'best_match';
     }
 
+    // Category / Product Group corrections
+    if (/(?:shoe|shoes|sneaker|sneakers|footwear|boots|runners|loafers)/i.test(text)) {
+      addedFilters.category = 'Footwear';
+      addedFilters.productTypeGroup = 'footwear';
+    } else if (/(?:headphone|headphones|earbud|earbuds|audio|speaker|electronics)/i.test(text)) {
+      addedFilters.category = 'Electronics';
+      addedFilters.productTypeGroup = 'audio';
+    } else if (/(?:watch|watches|chronograph|timepiece)/i.test(text)) {
+      addedFilters.category = 'Accessories';
+      addedFilters.productTypeGroup = 'watch';
+    } else if (/(?:bag|bags|tote|backpack|handbag)/i.test(text)) {
+      addedFilters.category = 'Accessories';
+      addedFilters.productTypeGroup = 'bag';
+    } else if (/(?:sunglasses|shades|eyewear)/i.test(text)) {
+      addedFilters.category = 'Accessories';
+      addedFilters.productTypeGroup = 'eyewear';
+    } else if (/(?:chair|chairs|armchair|sofa|table|furniture|lounge)/i.test(text)) {
+      addedFilters.category = 'Furniture';
+      addedFilters.productTypeGroup = 'furniture_seating';
+    } else if (/(?:serum|perfume|fragrance|skincare|beauty|lotion|cream)/i.test(text)) {
+      addedFilters.category = 'Beauty products';
+      addedFilters.productTypeGroup = 'beauty';
+    } else if (/(?:shirt|shirts|tee|t-shirt|polo|overshirt|top|tops)/i.test(text)) {
+      addedFilters.category = 'Fashion';
+      addedFilters.productTypeGroup = 'shirt';
+    }
+
     // 4. Color extraction
     const commonColors = [
       'white', 'black', 'beige', 'grey', 'gray', 'charcoal', 'red', 'brown',

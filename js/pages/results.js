@@ -183,14 +183,16 @@ class ResultsPageController {
       : 'AI Visual Search Results';
 
     // Render detected attribute tags
-    this.renderAITags(this.detectedAttributes, 'gemini');
+    this.renderAITags(this.detectedAttributes, aiSource);
 
-    // 4. Initial Hybrid Ranking with strict semantic scoping
+    // 4. Initial Hybrid Ranking with intelligent scoping
+    // Strict scoping applies when Gemini vision confirmed product or confidence is high
+    const isStrictScope = (aiSource === 'gemini') || (this.detectedAttributes?.confidence === 'high');
     this.allRankedProducts = hybridMatcher.rankProducts({
       queryEmbedding: this.queryEmbedding,
       detectedAttributes: this.detectedAttributes,
       catalog: this.catalog,
-      enforceStrictGrouping: true
+      enforceStrictGrouping: isStrictScope
     });
 
     const detectedGroup = detectProductGroup(
@@ -200,7 +202,7 @@ class ResultsPageController {
     );
     const groupName = GROUP_DISPLAY_NAMES[detectedGroup] || this.detectedAttributes?.productType || 'products';
 
-    if (detectedGroup === PRODUCT_GROUPS.SHIRT && !searchDoc.queryName) {
+    if (detectedGroup === PRODUCT_GROUPS.SHIRT && !searchDoc.queryName && isStrictScope) {
       this.searchTitle.textContent = 'AI Visual Search — Shirts & Tops';
     }
 

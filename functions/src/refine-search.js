@@ -195,6 +195,33 @@ export function fallbackNaturalLanguageParser(instruction, context = {}) {
     intent = 'sort_results';
   }
 
+  // Category / Product Group corrections
+  if (/(?:shoe|shoes|sneaker|sneakers|footwear|boots|runners|loafers)/i.test(lower)) {
+    addedFilters.category = 'Footwear';
+    addedFilters.productTypeGroup = 'footwear';
+  } else if (/(?:headphone|headphones|earbud|earbuds|audio|speaker|electronics)/i.test(lower)) {
+    addedFilters.category = 'Electronics';
+    addedFilters.productTypeGroup = 'audio';
+  } else if (/(?:watch|watches|chronograph|timepiece)/i.test(lower)) {
+    addedFilters.category = 'Accessories';
+    addedFilters.productTypeGroup = 'watch';
+  } else if (/(?:bag|bags|tote|backpack|handbag)/i.test(lower)) {
+    addedFilters.category = 'Accessories';
+    addedFilters.productTypeGroup = 'bag';
+  } else if (/(?:sunglasses|shades|eyewear)/i.test(lower)) {
+    addedFilters.category = 'Accessories';
+    addedFilters.productTypeGroup = 'eyewear';
+  } else if (/(?:chair|chairs|armchair|sofa|table|furniture|lounge)/i.test(lower)) {
+    addedFilters.category = 'Furniture';
+    addedFilters.productTypeGroup = 'furniture_seating';
+  } else if (/(?:serum|perfume|fragrance|skincare|beauty|lotion|cream)/i.test(lower)) {
+    addedFilters.category = 'Beauty products';
+    addedFilters.productTypeGroup = 'beauty';
+  } else if (/(?:shirt|shirts|tee|t-shirt|polo|overshirt|top|tops)/i.test(lower)) {
+    addedFilters.category = 'Fashion';
+    addedFilters.productTypeGroup = 'shirt';
+  }
+
   // Colors
   const KNOWN_COLORS = [
     'black', 'white', 'brown', 'tan', 'beige', 'blue', 'navy',

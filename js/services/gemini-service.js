@@ -104,8 +104,14 @@ class GeminiService {
     const cleanKey = testKey.trim();
 
     // 1. Query ListModels to verify key authentication and discover supported models
-    const listUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${cleanKey}`;
-    const listRes = await fetch(listUrl);
+    let listUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${cleanKey}`;
+    let listRes = await fetch(listUrl);
+
+    if (!listRes.ok) {
+      // Fallback to stable v1 endpoint if v1beta returned error
+      listUrl = `https://generativelanguage.googleapis.com/v1/models?key=${cleanKey}`;
+      listRes = await fetch(listUrl);
+    }
 
     if (!listRes.ok) {
       const err = await listRes.json().catch(() => ({}));
@@ -135,13 +141,12 @@ class GeminiService {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: 'Respond with JSON: {"status":"connected"}' }] }],
-          generationConfig: { responseMimeType: 'application/json' }
+          contents: [{ parts: [{ text: 'Respond with OK' }] }]
         })
       });
 
       if (!pingRes.ok) {
-        // Try fallback to standard v1 if v1beta returned error
+        // Fallback to standard v1 if v1beta ping failed
         const v1Url = `https://generativelanguage.googleapis.com/v1/models/${chosenModel}:generateContent?key=${cleanKey}`;
         await fetch(v1Url, {
           method: 'POST',
@@ -152,7 +157,7 @@ class GeminiService {
         });
       }
     } catch (e) {
-      // Even if generateContent ping has slight variance, listModels confirmed authentication
+      // ListModels already confirmed authentication
     }
 
     return { success: true, model: chosenModel };
@@ -480,7 +485,7 @@ Return ONLY a structured JSON object with this exact schema:
           else detectedColors.push('Black');
         }
 
-        // Detect geometry
+        // Detect geometry & spatial properties
         const naturalWidth = img.naturalWidth || size;
         const naturalHeight = img.naturalHeight || size;
         const aspect = naturalWidth / naturalHeight;
@@ -489,63 +494,170 @@ Return ONLY a structured JSON object with this exact schema:
         let productType = 'Shirt';
         let style = 'Clean Minimalist';
         let material = '100% Combed Cotton';
+        let confidence = 'standard';
 
-        // 1. Semantic Hint Matching (from file name or search query)
+        // 1. Comprehensive Semantic Hint Matching (from file name or search query)
         const h = (hint || '').toLowerCase();
         if (
-          h.includes('shirt') ||
-          h.includes('tee') ||
-          h.includes('tshirt') ||
-          h.includes('polo') ||
-          h.includes('henley') ||
-          h.includes('top') ||
-          h.includes('overshirt') ||
-          h.includes('apparel')
+          h.includes('shoe') || h.includes('sneaker') || h.includes('boot') ||
+          h.includes('runner') || h.includes('loafer') || h.includes('sandal') ||
+          h.includes('kicks') || h.includes('footwear') || h.includes('trainer') ||
+          h.includes('slide') || h.includes('heel') || h.includes('oxford') ||
+          h.includes('derby') || h.includes('crocs') || h.includes('clog') ||
+          h.includes('vans') || h.includes('converse') || h.includes('jordan') ||
+          h.includes('nike') || h.includes('adidas') || h.includes('yeezy')
         ) {
-          category = 'Fashion';
-          productType = 'Shirt';
-          style = 'Clean Minimalist';
-          material = '100% Combed Cotton';
-        } else if (h.includes('shoe') || h.includes('sneaker') || h.includes('boot') || h.includes('runner')) {
           category = 'Footwear';
-          productType = 'Sneakers';
+          productType = h.includes('boot') ? 'Boots' : (h.includes('loafer') ? 'Loafers' : 'Sneakers');
           style = 'Minimalist Athletic';
           material = 'Leather & Mesh';
-        } else if (h.includes('headphone') || h.includes('audio') || h.includes('earbud')) {
+          confidence = 'high';
+        } else if (
+          h.includes('headphone') || h.includes('audio') || h.includes('earbud') ||
+          h.includes('speaker') || h.includes('phone') || h.includes('camera') ||
+          h.includes('laptop') || h.includes('airpod') || h.includes('tws') ||
+          h.includes('soundbar') || h.includes('bose') || h.includes('sony') ||
+          h.includes('sennheiser') || h.includes('jbl')
+        ) {
           category = 'Electronics';
-          productType = 'Headphones';
-          style = 'Modern';
-          material = 'Metal & Matte Plastic';
-        } else if (h.includes('watch') || h.includes('chronograph')) {
+          productType = h.includes('earbud') ? 'Earbuds' : (h.includes('speaker') ? 'Wireless Speaker' : 'Headphones');
+          style = 'Modern High-Fidelity';
+          material = 'Metal & Matte Polymer';
+          confidence = 'high';
+        } else if (
+          h.includes('watch') || h.includes('chronograph') || h.includes('timepiece') ||
+          h.includes('rolex') || h.includes('casio') || h.includes('seiko') ||
+          h.includes('omega') || h.includes('smartwatch')
+        ) {
           category = 'Accessories';
           productType = 'Watch';
-          style = 'Contemporary';
-          material = 'Stainless Steel';
-        } else if (h.includes('chair') || h.includes('sofa') || h.includes('lounge')) {
+          style = 'Contemporary Precision';
+          material = 'Stainless Steel & Sapphire';
+          confidence = 'high';
+        } else if (
+          h.includes('bag') || h.includes('tote') || h.includes('backpack') ||
+          h.includes('handbag') || h.includes('crossbody') || h.includes('wallet') ||
+          h.includes('duffle') || h.includes('purse')
+        ) {
+          category = 'Accessories';
+          productType = h.includes('backpack') ? 'Backpack' : (h.includes('tote') ? 'Tote Bag' : 'Leather Handbag');
+          style = 'Artisanal Luxury';
+          material = 'Vegetable-Tanned Leather';
+          confidence = 'high';
+        } else if (
+          h.includes('sunglasses') || h.includes('shades') || h.includes('glasses') ||
+          h.includes('eyewear') || h.includes('rayban')
+        ) {
+          category = 'Accessories';
+          productType = 'Sunglasses';
+          style = 'Modern Classic';
+          material = 'Acetate & Polarized Glass';
+          confidence = 'high';
+        } else if (
+          h.includes('chair') || h.includes('armchair') || h.includes('sofa') ||
+          h.includes('lounge') || h.includes('table') || h.includes('desk') ||
+          h.includes('stool') || h.includes('bench') || h.includes('furniture')
+        ) {
           category = 'Furniture';
-          productType = 'Armchair';
+          productType = h.includes('table') ? 'Table' : (h.includes('sofa') ? 'Sofa' : 'Armchair');
           style = 'Mid-Century Modern';
-          material = 'Solid Wood & Fabric';
+          material = 'Solid Wood & Textured Fabric';
+          confidence = 'high';
+        } else if (
+          h.includes('serum') || h.includes('cream') || h.includes('lotion') ||
+          h.includes('perfume') || h.includes('fragrance') || h.includes('skincare') ||
+          h.includes('beauty') || h.includes('dropper') || h.includes('cosmetic')
+        ) {
+          category = 'Beauty products';
+          productType = h.includes('perfume') || h.includes('fragrance') ? 'Perfume' : 'Skincare Serum';
+          style = 'Clean Botanical Beauty';
+          material = 'Glass Dropper Bottle';
+          confidence = 'high';
+        } else if (
+          h.includes('mug') || h.includes('vase') || h.includes('candle') ||
+          h.includes('diffuser') || h.includes('ceramic') || h.includes('planter')
+        ) {
+          category = 'Home and lifestyle';
+          productType = 'Ceramic Decor';
+          style = 'Minimalist Nordic';
+          material = 'Glazed Stoneware';
+          confidence = 'high';
+        } else if (
+          h.includes('shirt') || h.includes('tee') || h.includes('tshirt') ||
+          h.includes('polo') || h.includes('henley') || h.includes('overshirt') ||
+          h.includes('hoodie') || h.includes('sweater') || h.includes('jacket') ||
+          h.includes('coat') || h.includes('pants') || h.includes('trousers') ||
+          h.includes('jeans') || h.includes('apparel') || h.includes('top')
+        ) {
+          category = 'Fashion';
+          productType = h.includes('jacket') || h.includes('coat') ? 'Jacket' : (h.includes('pants') || h.includes('trousers') ? 'Pants' : 'Shirt');
+          style = 'Clean Minimalist';
+          material = '100% Combed Cotton';
+          confidence = 'high';
         } else {
-          // 2. High-precision visual geometry heuristics
-          if (aspect > 1.35) {
-            // Wide horizontal profile -> Footwear
-            category = 'Footwear';
-            productType = 'Sneakers';
-            style = 'Minimalist Athletic';
-            material = 'Leather & Mesh';
-          } else if (aspect < 0.55 && (detectedColors.includes('Amber') || detectedColors.includes('Soft Pink'))) {
-            // Very tall narrow bottle -> Skincare
-            category = 'Beauty products';
-            productType = 'Skincare Serum';
-            style = 'Clean Beauty';
-            material = 'Glass Dropper Bottle';
+          // 2. High-precision visual geometry & pixel distribution heuristics
+          const isWarm = warmCount / totalPixels > 0.28;
+          const isDark = darkCount / totalPixels > 0.40;
+          const isMetallic = (detectedColors.includes('Silver') || detectedColors.includes('Gold')) || (avgR > 130 && avgG > 130 && avgB > 130 && Math.abs(avgR - avgB) < 15);
+
+          if (aspect >= 1.15) {
+            // Elongated horizontal profile
+            if (isWarm && avgR > 130) {
+              category = 'Furniture';
+              productType = 'Armchair';
+              style = 'Mid-Century Modern';
+              material = 'Solid Oak & Fabric';
+              confidence = 'standard';
+            } else {
+              category = 'Footwear';
+              productType = 'Sneakers';
+              style = 'Minimalist Athletic';
+              material = 'Leather & Mesh';
+              confidence = 'standard';
+            }
+          } else if (aspect <= 0.65) {
+            // Tall narrow profile
+            if (detectedColors.includes('Amber') || detectedColors.includes('Soft Pink') || avgLum > 140) {
+              category = 'Beauty products';
+              productType = 'Skincare Serum';
+              style = 'Clean Botanical Beauty';
+              material = 'Glass Dropper Bottle';
+              confidence = 'standard';
+            } else {
+              category = 'Fashion';
+              productType = 'Apparel';
+              style = 'Modern Tailored';
+              material = 'Textured Cotton';
+              confidence = 'standard';
+            }
           } else {
-            // General apparel/garment torso & flat-lay geometry
-            category = 'Fashion';
-            productType = 'Shirt';
-            style = 'Clean Minimalist';
-            material = '100% Combed Cotton';
+            // Balanced profile (aspect ~0.65 to 1.15): watches, headphones, chairs, bags, or shirts
+            if (isDark && isMetallic) {
+              category = 'Electronics';
+              productType = 'Headphones';
+              style = 'Modern Audio';
+              material = 'Metal & Matte Plastic';
+              confidence = 'standard';
+            } else if (isMetallic) {
+              category = 'Accessories';
+              productType = 'Watch';
+              style = 'Contemporary Precision';
+              material = 'Stainless Steel';
+              confidence = 'standard';
+            } else if (isWarm && (detectedColors.includes('Tan') || detectedColors.includes('Brown'))) {
+              category = 'Accessories';
+              productType = 'Tote Bag';
+              style = 'Artisanal Luxury';
+              material = 'Vegetable-Tanned Leather';
+              confidence = 'standard';
+            } else {
+              // General consumer product discovery
+              category = 'Fashion';
+              productType = 'Shirt';
+              style = 'Clean Minimalist';
+              material = '100% Combed Cotton';
+              confidence = 'standard';
+            }
           }
         }
 
@@ -556,7 +668,8 @@ Return ONLY a structured JSON object with this exact schema:
           style,
           material,
           pattern: 'Solid',
-          visualDescription: `Item featuring ${detectedColors.join(' and ')} coloration with ${style.toLowerCase()} silhouette.`
+          confidence,
+          visualDescription: `Item featuring ${detectedColors.join(' and ')} coloration with ${style.toLowerCase()} aesthetic.`
         });
       };
 
