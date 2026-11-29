@@ -13,6 +13,8 @@
   <link rel="stylesheet" href="/css/components.css" />
   <link rel="stylesheet" href="/css/cart.css" />
   <link rel="stylesheet" href="/css/results.css" />
+  <link rel="stylesheet" href="/css/chat-refinement.css" />
+  <link rel="stylesheet" href="/css/no-results.css" />
   <link rel="stylesheet" href="/css/footer.css" />
   <link rel="stylesheet" href="/css/responsive.css" />
 </head>
@@ -130,6 +132,12 @@
 
         <!-- RESULTS GRID AREA -->
         <section class="results-main">
+          <!-- Inline Conversational AI Refinement Mount -->
+          <div id="chat-refinement-mount"></div>
+
+          <!-- Intelligent No-Results & Alternative Recommendations Mount -->
+          <div id="no-results-recommendations-mount" style="display: none;"></div>
+
           <!-- Toolbar -->
           <div class="results-toolbar">
             <div class="results-count-display">

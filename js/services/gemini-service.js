@@ -342,6 +342,74 @@ Return ONLY a structured JSON object with this exact schema:
   }
 
   /**
+   * Generates a structured text/JSON response using Gemini API
+   * @param {string} prompt
+   * @returns {Promise<string>}
+   */
+  async generateTextResponse(prompt) {
+    if (!this.hasApiKey()) {
+      throw new Error('No Gemini API key available.');
+    }
+
+    const payload = {
+      contents: [{
+        parts: [{ text: prompt }]
+      }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        temperature: 0.1
+      }
+    };
+
+    const candidates = Array.from(new Set([
+      this.activeModel,
+      'gemini-2.0-flash',
+      'gemini-1.5-flash-latest',
+      'gemini-1.5-flash-002',
+      'gemini-1.5-flash'
+    ])).filter(Boolean);
+
+    let lastError = null;
+
+    for (const model of candidates) {
+      const endpoints = [
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${this.apiKey}`,
+        `https://generativelanguage.googleapis.com/v1/models/${model}:generateContent?key=${this.apiKey}`
+      ];
+
+      for (const url of endpoints) {
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (res.ok) {
+            const data = await res.json();
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) {
+              this.setActiveModel(model);
+              return text;
+            }
+          } else {
+            const errBody = await res.json().catch(() => ({}));
+            lastError = new Error(errBody.error?.message || `HTTP ${res.status}`);
+            if (res.status === 400 || res.status === 403) throw lastError;
+          }
+        } catch (e) {
+          lastError = e;
+          if (e.message && (e.message.includes('API_KEY_INVALID') || e.message.includes('permission'))) {
+            throw e;
+          }
+        }
+      }
+    }
+
+    throw lastError || new Error('Gemini text generation failed across candidate models.');
+  }
+
+  /**
    * Deterministic client-side Computer Vision analyzer with semantic hint support
    * Extracts real dominant colors, aspect ratio, brightness, and texture from image pixels.
    * @param {string} dataUrl

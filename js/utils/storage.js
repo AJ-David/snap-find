@@ -3,60 +3,92 @@
  * Provides resilient wrappers around localStorage & sessionStorage
  */
 
+/**
+ * SnapFind — Storage Helper Utilities
+ * Resilient wrappers around localStorage & sessionStorage with Node.js in-memory fallback
+ */
+
+const memoryStore = new Map();
+const sessionMemoryStore = new Map();
+
 export const Storage = {
   get(key, fallback = null) {
     try {
-      const item = window.localStorage.getItem(key);
-      return item ? JSON.parse(item) : fallback;
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const item = window.localStorage.getItem(key);
+        return item ? JSON.parse(item) : fallback;
+      }
+      return memoryStore.has(key) ? JSON.parse(memoryStore.get(key)) : fallback;
     } catch (e) {
-      console.warn(`[Storage] Failed to read ${key} from localStorage:`, e);
       return fallback;
     }
   },
 
   set(key, value) {
     try {
-      window.localStorage.setItem(key, JSON.stringify(value));
+      const serialized = JSON.stringify(value);
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.setItem(key, serialized);
+        return true;
+      }
+      memoryStore.set(key, serialized);
       return true;
     } catch (e) {
-      console.warn(`[Storage] Failed to save ${key} to localStorage:`, e);
       return false;
     }
   },
 
   remove(key) {
     try {
-      window.localStorage.removeItem(key);
-    } catch (e) {
-      console.warn(`[Storage] Failed to remove ${key} from localStorage:`, e);
-    }
+      if (typeof window !== 'undefined' && window.localStorage) {
+        window.localStorage.removeItem(key);
+      } else {
+        memoryStore.delete(key);
+      }
+    } catch (e) {}
+  },
+
+  getLocal(key, fallback = null) {
+    return this.get(key, fallback);
+  },
+
+  setLocal(key, value) {
+    return this.set(key, value);
   },
 
   getSession(key, fallback = null) {
     try {
-      const item = window.sessionStorage.getItem(key);
-      return item ? JSON.parse(item) : fallback;
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        const item = window.sessionStorage.getItem(key);
+        return item ? JSON.parse(item) : fallback;
+      }
+      return sessionMemoryStore.has(key) ? JSON.parse(sessionMemoryStore.get(key)) : fallback;
     } catch (e) {
-      console.warn(`[Storage] Failed to read ${key} from sessionStorage:`, e);
       return fallback;
     }
   },
 
   setSession(key, value) {
     try {
-      window.sessionStorage.setItem(key, JSON.stringify(value));
+      const serialized = JSON.stringify(value);
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        window.sessionStorage.setItem(key, serialized);
+        return true;
+      }
+      sessionMemoryStore.set(key, serialized);
       return true;
     } catch (e) {
-      console.warn(`[Storage] Failed to save ${key} to sessionStorage:`, e);
       return false;
     }
   },
 
   removeSession(key) {
     try {
-      window.sessionStorage.removeItem(key);
-    } catch (e) {
-      console.warn(`[Storage] Failed to remove ${key} from sessionStorage:`, e);
-    }
+      if (typeof window !== 'undefined' && window.sessionStorage) {
+        window.sessionStorage.removeItem(key);
+      } else {
+        sessionMemoryStore.delete(key);
+      }
+    } catch (e) {}
   }
 };

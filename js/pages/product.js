@@ -51,9 +51,16 @@ class ProductPageController {
     // Breadcrumb
     const bcCat = document.getElementById('breadcrumb-category');
     const bcTitle = document.getElementById('breadcrumb-title');
+    const searchId = new URLSearchParams(window.location.search).get('searchId');
+
     if (bcCat) {
-      bcCat.textContent = this.product.category;
-      bcCat.href = `results.html?category=${encodeURIComponent(this.product.category)}`;
+      if (searchId) {
+        bcCat.textContent = '← Back to Visual Matches';
+        bcCat.href = `results.html?searchId=${encodeURIComponent(searchId)}`;
+      } else {
+        bcCat.textContent = this.product.category;
+        bcCat.href = `results.html?category=${encodeURIComponent(this.product.category)}`;
+      }
     }
     if (bcTitle) bcTitle.textContent = this.product.name;
 

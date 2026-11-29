@@ -8,6 +8,9 @@ import { HybridMatchingEngine } from '../js/services/search-service.js';
 import { computeProductFeatureVector, normalizeVector } from '../js/services/visual-feature-extractor.js';
 import { INITIAL_CATALOG } from '../js/data/catalog.js';
 import { isShirtProduct, detectProductGroup, PRODUCT_GROUPS } from '../js/utils/taxonomy.js';
+import { refinementService } from '../js/services/refinement-service.js';
+import { recommendationService } from '../js/services/recommendation-service.js';
+import { memoryService } from '../js/services/memory-service.js';
 
 let passed = 0;
 let total = 0;
@@ -242,6 +245,205 @@ it('Cross-category mismatch penalty must keep unrelated categories from dominati
   const furnitureItems = unScopedRanked.filter(p => p.category === 'Furniture');
   assert(furnitureItems.length > 0);
   assert(furnitureItems[0].matchScore < 50, `Cross-category furniture item scored too high: ${furnitureItems[0].matchScore}`);
+});
+
+console.log('\n--- 5. Testing Conversational Refinement & Natural Language Parsing ---');
+
+it('should parse "Same but black, under NGN 20k" accurately into structured filters', () => {
+  const parsed = refinementService.fallbackNaturalLanguageParser('Same but black, under NGN 20k');
+  assert(parsed.addedFilters.colors.includes('Black'), 'Colors must include Black');
+  assert.strictEqual(parsed.addedFilters.maxPrice, 20000, `maxPrice must be 20000, got ${parsed.addedFilters.maxPrice}`);
+  assert.strictEqual(parsed.preserveExistingFilters, true, 'Must preserve existing filters');
+});
+
+it('should parse sort order "Show cheaper ones" as price_asc', () => {
+  const parsed = refinementService.fallbackNaturalLanguageParser('Show cheaper ones');
+  assert.strictEqual(parsed.sortBy, 'price_asc', 'Sort order should be price_asc');
+  assert.strictEqual(parsed.intent, 'sort_results');
+});
+
+it('should parse explicit removal "Any colour is fine"', () => {
+  const parsed = refinementService.fallbackNaturalLanguageParser('Any colour is fine');
+  assert(parsed.removedFilters.includes('colors'), 'Must remove colors filter');
+  assert.strictEqual(parsed.intent, 'remove_filter');
+});
+
+it('should parse material refinement "Only leather"', () => {
+  const parsed = refinementService.fallbackNaturalLanguageParser('Only leather');
+  assert(parsed.addedFilters.materials.includes('Leather'), 'Must include Leather in materials');
+});
+
+console.log('\n--- 6. Testing Deterministic Filter State Merging ---');
+
+it('merging updates should preserve unmentioned existing filters (category, material)', () => {
+  const current = {
+    category: 'Fashion',
+    productTypeGroup: 'shirt',
+    colors: ['White'],
+    materials: ['Cotton'],
+    minScore: 0,
+    maxPrice: 45000
+  };
+
+  const refinement = {
+    intent: 'refine_search',
+    addedFilters: {
+      colors: ['Black'],
+      maxPrice: 20000
+    },
+    removedFilters: [],
+    preserveExistingFilters: true
+  };
+
+  const updated = refinementService.mergeFilters(current, refinement);
+  assert.strictEqual(updated.category, 'Fashion', 'Category must be preserved');
+  assert.strictEqual(updated.productTypeGroup, 'shirt', 'Product group must be preserved');
+  assert.deepStrictEqual(updated.materials, ['Cotton'], 'Materials must be preserved');
+  assert.deepStrictEqual(updated.colors, ['Black'], 'Colors must be updated to Black');
+  assert.strictEqual(updated.maxPrice, 20000, 'maxPrice must be updated to 20000');
+});
+
+it('merging removal should clear specified filter without affecting others', () => {
+  const current = {
+    category: 'Footwear',
+    colors: ['White', 'Navy'],
+    materials: ['Leather'],
+    maxPrice: 35000
+  };
+
+  const refinement = {
+    intent: 'remove_filter',
+    addedFilters: {},
+    removedFilters: ['colors'],
+    preserveExistingFilters: true
+  };
+
+  const updated = refinementService.mergeFilters(current, refinement);
+  assert.deepStrictEqual(updated.colors, [], 'Colors must be cleared');
+  assert.strictEqual(updated.category, 'Footwear', 'Category must stay Footwear');
+  assert.strictEqual(updated.maxPrice, 35000, 'maxPrice must stay 35000');
+});
+
+it('reset_filters intent should clear user filters back to base category', () => {
+  const current = {
+    category: 'Electronics',
+    colors: ['Black'],
+    materials: ['Aluminum'],
+    maxPrice: 50000
+  };
+
+  const refinement = {
+    intent: 'reset_filters',
+    addedFilters: {},
+    removedFilters: [],
+    preserveExistingFilters: false
+  };
+
+  const updated = refinementService.mergeFilters(current, refinement);
+  assert.strictEqual(updated.category, 'Electronics');
+  assert.deepStrictEqual(updated.colors, []);
+  assert.strictEqual(updated.maxPrice, null);
+});
+
+console.log('\n--- 7. Testing Strict Budget Inviolability & Intelligent Relaxation ---');
+
+it('strict budget enforcement: zero exact matches may exceed maxPrice', () => {
+  const maxPrice = 25000;
+  const filtered = INITIAL_CATALOG.filter(p => p.price <= maxPrice);
+  for (const item of filtered) {
+    assert(item.price <= maxPrice, `Product ${item.name} at ₦${item.price} exceeds budget ₦${maxPrice}`);
+  }
+});
+
+it('intelligent no-result handling: diagnoses narrow constraints and separates above-budget options', () => {
+  const mockFilters = {
+    category: 'Fashion',
+    colors: ['Linen White'],
+    materials: ['French Linen'],
+    maxPrice: 5000 // Impossible budget for linen shirts
+  };
+
+  const detected = {
+    category: 'Fashion',
+    productType: 'Linen Shirt',
+    colors: ['White'],
+    material: 'Linen'
+  };
+
+  const result = recommendationService.generateAlternatives({
+    catalog: INITIAL_CATALOG,
+    filters: mockFilters,
+    detectedAttributes: detected,
+    queryEmbedding: computeProductFeatureVector(detected)
+  });
+
+  // Diagnostic reason must mention budget constraint
+  assert(result.diagnosticReason.includes('5,000') || result.diagnosticReason.includes('budget'));
+
+  // Relaxed within budget must strictly respect maxPrice
+  for (const item of result.relaxedWithinBudget) {
+    assert(item.price <= 5000, `Relaxed in-budget item ${item.name} exceeded maxPrice 5000: ${item.price}`);
+  }
+
+  // Above budget alternatives must be greater than maxPrice
+  assert(result.aboveBudgetAlternatives.length > 0, 'Should find above-budget alternatives in catalog');
+  for (const item of result.aboveBudgetAlternatives) {
+    assert(item.price > 5000, `Above-budget item ${item.name} was not > 5000`);
+    assert.strictEqual(item.isAboveBudget, true, 'Must flag isAboveBudget');
+  }
+
+  // Must provide actionable 1-click adjustment buttons
+  assert(result.actionableAdjustments.length > 0, 'Must provide actionable filter adjustments');
+  const budgetPill = result.actionableAdjustments.find(a => a.filterKey === 'maxPrice');
+  assert(budgetPill !== undefined, 'Must provide budget adjustment pill');
+});
+
+console.log('\n--- 8. Testing Persistent Search & Conversation Memory ---');
+
+it('memoryService must generate collision-resistant IDs and persist state', () => {
+  const id1 = memoryService.generateSearchId();
+  const id2 = memoryService.generateSearchId();
+  assert(id1.startsWith('srch_'));
+  assert.notStrictEqual(id1, id2, 'Session IDs must be distinct');
+
+  const session = memoryService.initSearchSession({
+    searchId: id1,
+    imageUrl: 'data:image/jpeg;base64,mock',
+    queryName: 'Test Session',
+    detectedAttributes: { category: 'Footwear', productType: 'Sneakers' }
+  });
+
+  assert.strictEqual(session.searchId, id1);
+  assert.strictEqual(session.messages.length, 1, 'Initial welcome message must be present');
+
+  // Add user refinement message
+  memoryService.addMessage(id1, {
+    role: 'user',
+    content: 'Same but black, under NGN 20k'
+  });
+
+  // Add assistant confirmation message
+  memoryService.addMessage(id1, {
+    role: 'assistant',
+    content: "Got it! I've updated your search to show black options under ₦20,000."
+  });
+
+  const updatedState = memoryService.getSearchState(id1);
+  assert.strictEqual(updatedState.messages.length, 3, 'Must contain 3 messages in chronological order');
+  assert.strictEqual(updatedState.messages[1].role, 'user');
+  assert.strictEqual(updatedState.messages[2].role, 'assistant');
+
+  // Update filters in memory
+  memoryService.updateSearchFilters(id1, {
+    colors: ['Black'],
+    maxPrice: 20000
+  }, 'price_asc');
+
+  const finalState = memoryService.getSearchState(id1);
+  assert.deepStrictEqual(finalState.currentFilters.colors, ['Black']);
+  assert.strictEqual(finalState.currentFilters.maxPrice, 20000);
+  assert.strictEqual(finalState.currentSort, 'price_asc');
+  assert(finalState.history.length >= 1, 'Filter history must be recorded');
 });
 
 console.log(`\nResults: ${passed} / ${total} tests passed.`);

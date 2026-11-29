@@ -294,6 +294,49 @@ export class FilterPanel {
     }
   }
 
+  /**
+   * Programmatically sets filter state and updates UI elements
+   * @param {Object} filters
+   * @param {boolean} emit
+   */
+  setFilters(filters = {}, emit = false) {
+    if (filters.categories) {
+      this.state.categories = new Set(Array.isArray(filters.categories) ? filters.categories : [filters.categories].filter(Boolean));
+    }
+    if (filters.category) {
+      this.state.categories = new Set([filters.category]);
+    }
+    if (filters.colors) {
+      this.state.selectedColors = new Set(Array.isArray(filters.colors) ? filters.colors : []);
+    }
+    if (filters.materials) {
+      this.state.materials = new Set(Array.isArray(filters.materials) ? filters.materials : []);
+    }
+    if (filters.maxPrice !== undefined && filters.maxPrice !== null) {
+      this.state.maxPrice = Number(filters.maxPrice);
+    }
+    if (filters.minScore !== undefined && filters.minScore !== null) {
+      this.state.minScore = Number(filters.minScore);
+    }
+
+    this.syncInputsToState();
+
+    if (this.sidebarEl) {
+      this.sidebarEl.querySelectorAll('.color-dot-btn').forEach(btn => {
+        const color = btn.dataset.color;
+        if (this.state.selectedColors.has(color)) {
+          btn.classList.add('active');
+        } else {
+          btn.classList.remove('active');
+        }
+      });
+    }
+
+    if (emit) {
+      this.emitChange();
+    }
+  }
+
   resetFilters() {
     this.state.categories.clear();
     this.state.minScore = 0;

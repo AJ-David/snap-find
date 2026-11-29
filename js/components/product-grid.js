@@ -4,6 +4,7 @@
  */
 import { createProductCardHTML } from './product-card.js';
 import { cartService } from '../services/cart-service.js';
+import { memoryService } from '../services/memory-service.js';
 import { showToast } from './toast.js';
 
 export class ProductGrid {
@@ -46,8 +47,10 @@ export class ProductGrid {
         if (this.options.onProductClick) {
           this.options.onProductClick(product);
         } else if (prodId) {
+          const activeSearchId = memoryService.getActiveSearchId();
+          const searchParam = activeSearchId ? `&searchId=${encodeURIComponent(activeSearchId)}` : '';
           const matchParam = product?.matchScore ? `&score=${product.matchScore}` : '';
-          window.location.href = `product.html?id=${prodId}${matchParam}`;
+          window.location.href = `product.html?id=${prodId}${matchParam}${searchParam}`;
         }
       }
     });
@@ -59,8 +62,10 @@ export class ProductGrid {
         if (card) {
           const prodId = card.dataset.id;
           const product = this.products.find(p => p.id === prodId);
+          const activeSearchId = memoryService.getActiveSearchId();
+          const searchParam = activeSearchId ? `&searchId=${encodeURIComponent(activeSearchId)}` : '';
           const matchParam = product?.matchScore ? `&score=${product.matchScore}` : '';
-          window.location.href = `product.html?id=${prodId}${matchParam}`;
+          window.location.href = `product.html?id=${prodId}${matchParam}${searchParam}`;
         }
       }
     });

@@ -1,15 +1,21 @@
 /**
- * SnapFind — Search Results Controller
- * Orchestrates AI analysis display, hybrid visual matching, dynamic filtering and sorting.
+ * SnapFind — Search Results Controller (Phase 2)
+ * Orchestrates multimodal visual discovery, persistent conversation memory,
+ * inline conversational AI refinement, dynamic faceted filtering, and intelligent no-result handling.
  */
 import { renderNavbar } from '../components/navbar.js';
 import { renderFooter } from '../components/footer.js';
 import { ProductGrid } from '../components/product-grid.js';
 import { FilterPanel } from '../components/filter-panel.js';
+import { ChatRefinement } from '../components/chat-refinement.js';
+import { NoResultsPanel } from '../components/no-results-panel.js';
 import { renderSkeletonGridHTML } from '../components/skeleton.js';
 import { productService } from '../services/product-service.js';
 import { hybridMatcher, extractClientVisualEmbedding } from '../services/search-service.js';
 import { geminiService } from '../services/gemini-service.js';
+import { memoryService } from '../services/memory-service.js';
+import { refinementService } from '../services/refinement-service.js';
+import { recommendationService } from '../services/recommendation-service.js';
 import { initAIKeyModal } from '../components/ai-key-modal.js';
 import { Storage } from '../utils/storage.js';
 import {
@@ -23,7 +29,12 @@ class ResultsPageController {
     this.allRankedProducts = [];
     this.filteredProducts = [];
     this.currentSort = 'best_match';
+    this.currentFilters = {};
     this.activeSearch = null;
+    this.searchId = null;
+    this.detectedAttributes = null;
+    this.queryEmbedding = null;
+    this.chatRefinement = null;
 
     this.initDOM();
   }
@@ -39,6 +50,8 @@ class ResultsPageController {
     this.aiPanel = document.getElementById('ai-analysis-panel');
     this.aiTagsContainer = document.getElementById('ai-tags-container');
 
+    this.chatMountEl = document.getElementById('chat-refinement-mount');
+    this.noResultsMountEl = document.getElementById('no-results-recommendations-mount');
     this.productGridEl = document.getElementById('product-grid');
     this.emptyStateEl = document.getElementById('results-empty-state');
     this.errorStateEl = document.getElementById('results-error-state');
@@ -55,6 +68,10 @@ class ResultsPageController {
     if (this.sortSelect) {
       this.sortSelect.addEventListener('change', (e) => {
         this.currentSort = e.target.value;
+        if (this.searchId) {
+          memoryService.saveSearchState(this.searchId, { currentSort: this.currentSort });
+          if (this.chatRefinement) this.chatRefinement.update();
+        }
         this.applySortAndRender();
       });
     }
@@ -62,7 +79,7 @@ class ResultsPageController {
     const resetEmptyBtn = document.getElementById('btn-empty-reset');
     if (resetEmptyBtn && this.filterPanel) {
       resetEmptyBtn.addEventListener('click', () => {
-        this.filterPanel.resetFilters();
+        this.resetAllFilters();
       });
     }
 
@@ -78,11 +95,16 @@ class ResultsPageController {
     // Show skeleton loaders
     this.errorStateEl.style.display = 'none';
     this.emptyStateEl.style.display = 'none';
+    if (this.noResultsMountEl) this.noResultsMountEl.style.display = 'none';
     this.productGridEl.innerHTML = renderSkeletonGridHTML(6);
 
     try {
+      this.catalog = await productService.getAllProducts();
+
+      // Retrieve or restore search session
+      const targetSearchId = memoryService.getActiveSearchId();
+      let searchDoc = targetSearchId ? memoryService.getSearchState(targetSearchId) : null;
       this.activeSearch = Storage.getSession('snapfind_active_search');
-      const catalog = await productService.getAllProducts();
 
       // Initialize Filter Panel
       if (!this.filterPanel) {
@@ -92,16 +114,14 @@ class ResultsPageController {
           categories: productService.getCategories(),
           colors: productService.getColors(),
           materials: productService.getMaterials(),
-          onFilterChange: (filters) => this.handleFilterChange(filters)
+          onFilterChange: (filters) => this.handleFilterPanelChange(filters)
         });
       }
 
-      if (this.activeSearch && this.activeSearch.imageUrl) {
-        // Visual Search Mode
-        await this.handleVisualSearch(catalog);
+      if (searchDoc || (this.activeSearch && this.activeSearch.imageUrl)) {
+        await this.handleVisualSearch(searchDoc);
       } else {
-        // Explore Catalog Mode
-        this.handleExploreMode(catalog);
+        this.handleExploreMode(this.catalog);
       }
     } catch (err) {
       console.error('[Results] Error during search pipeline:', err);
@@ -112,62 +132,114 @@ class ResultsPageController {
     }
   }
 
-  async handleVisualSearch(catalog) {
-    const { imageUrl, queryName, detectedAttributes } = this.activeSearch;
+  async handleVisualSearch(existingSearchDoc = null) {
+    let searchDoc = existingSearchDoc;
 
-    // Display image thumbnail
-    this.thumbnailWrap.style.display = 'block';
-    this.thumbnailImg.src = imageUrl;
-    this.searchTitle.textContent = queryName ? `Matches for "${queryName}"` : 'AI Visual Search Results';
-    this.searchSubtitle.textContent = 'Running multimodal computer vision analysis...';
+    if (!searchDoc) {
+      const { searchId, imageUrl, queryName, detectedAttributes } = this.activeSearch || {};
+      this.searchId = searchId || memoryService.generateSearchId();
 
-    // 1. Multimodal visual embedding using unified 16-D feature vector
-    const queryEmbedding = await extractClientVisualEmbedding(imageUrl);
+      // 1. Multimodal visual embedding
+      this.queryEmbedding = await extractClientVisualEmbedding(imageUrl);
 
-    // 2. Multimodal AI Attribute Understanding via Gemini or Smart Vision
-    let attributes = detectedAttributes;
-    let aiSource = 'gemini';
+      // 2. Multimodal AI Attribute Understanding
+      let attributes = detectedAttributes;
+      let aiSource = 'gemini';
 
-    if (!attributes) {
-      const aiResult = await geminiService.analyzeImage(imageUrl, queryName);
-      attributes = aiResult.attributes;
-      aiSource = aiResult.source;
+      if (!attributes) {
+        const aiResult = await geminiService.analyzeImage(imageUrl, queryName);
+        attributes = aiResult.attributes;
+        aiSource = aiResult.source;
+      }
 
-      // Update session storage with detected characteristics
-      Storage.setSession('snapfind_active_search', {
-        ...this.activeSearch,
+      this.detectedAttributes = attributes;
+
+      // 3. Initialize persistent search session in memoryService
+      searchDoc = memoryService.initSearchSession({
+        searchId: this.searchId,
+        imageUrl,
+        queryName: queryName || '',
         detectedAttributes: attributes,
-        aiSource
+        queryEmbedding: this.queryEmbedding,
+        initialSort: 'best_match'
       });
+    } else {
+      // Restoring from memory
+      this.searchId = searchDoc.searchId;
+      this.detectedAttributes = searchDoc.detectedAttributes;
+      this.queryEmbedding = searchDoc.queryEmbedding || await extractClientVisualEmbedding(searchDoc.imageUrl);
+      this.currentFilters = searchDoc.currentFilters || {};
+      this.currentSort = searchDoc.currentSort || 'best_match';
     }
 
-    // Render detected attribute tags
-    this.renderAITags(attributes, aiSource);
+    // Set active ID
+    memoryService.setActiveSearchId(this.searchId);
 
-    // 3. Hybrid Visual Matching Engine with strict semantic scoping
+    // Display image thumbnail & headers
+    this.thumbnailWrap.style.display = 'block';
+    this.thumbnailImg.src = searchDoc.imageUrl;
+    this.searchTitle.textContent = searchDoc.queryName
+      ? `Matches for "${searchDoc.queryName}"`
+      : 'AI Visual Search Results';
+
+    // Render detected attribute tags
+    this.renderAITags(this.detectedAttributes, 'gemini');
+
+    // 4. Initial Hybrid Ranking with strict semantic scoping
     this.allRankedProducts = hybridMatcher.rankProducts({
-      queryEmbedding,
-      detectedAttributes: attributes,
-      catalog,
+      queryEmbedding: this.queryEmbedding,
+      detectedAttributes: this.detectedAttributes,
+      catalog: this.catalog,
       enforceStrictGrouping: true
     });
 
-    const detectedGroup = detectProductGroup(attributes?.productType, attributes?.category, attributes?.visualDescription);
-    const groupName = GROUP_DISPLAY_NAMES[detectedGroup] || attributes?.productType || 'products';
+    const detectedGroup = detectProductGroup(
+      this.detectedAttributes?.productType,
+      this.detectedAttributes?.category,
+      this.detectedAttributes?.visualDescription
+    );
+    const groupName = GROUP_DISPLAY_NAMES[detectedGroup] || this.detectedAttributes?.productType || 'products';
 
-    if (detectedGroup === PRODUCT_GROUPS.SHIRT && !queryName) {
+    if (detectedGroup === PRODUCT_GROUPS.SHIRT && !searchDoc.queryName) {
       this.searchTitle.textContent = 'AI Visual Search — Shirts & Tops';
     }
 
-    this.filteredProducts = [...this.allRankedProducts];
     this.searchSubtitle.textContent = `Found ${this.allRankedProducts.length} visually matched ${groupName.toLowerCase()} ranked by AI similarity score`;
 
+    // 5. Initialize Inline Conversational AI Refinement Assistant
+    if (this.chatMountEl) {
+      this.chatRefinement = new ChatRefinement({
+        containerEl: this.chatMountEl,
+        searchId: this.searchId,
+        onRefinementApplied: (result) => this.handleRefinementApplied(result)
+      });
+    }
+
+    // 6. Sync active filters and sort
+    this.currentFilters = searchDoc.currentFilters || {
+      category: this.detectedAttributes?.category || null,
+      productTypeGroup: detectedGroup !== PRODUCT_GROUPS.OTHER ? detectedGroup : null,
+      colors: [],
+      materials: [],
+      styles: [],
+      minScore: 0,
+      maxPrice: null
+    };
+
+    this.currentSort = searchDoc.currentSort || 'best_match';
+    if (this.sortSelect) this.sortSelect.value = this.currentSort;
+
+    // Sync FilterPanel UI controls to reflect state
+    this.filterPanel.setFilters(this.currentFilters, false);
+
+    // 7. Apply active filters & render products
     this.applySortAndRender();
   }
 
   handleExploreMode(catalog) {
     this.thumbnailWrap.style.display = 'none';
     this.aiPanel.style.display = 'none';
+    if (this.chatMountEl) this.chatMountEl.innerHTML = '';
     this.searchTitle.textContent = 'Explore Full Catalog';
     this.searchSubtitle.textContent = `Browsing ${catalog.length} products across all 8 categories`;
 
@@ -190,7 +262,6 @@ class ResultsPageController {
     this.aiPanel.style.display = 'flex';
     const tags = [];
 
-    // Engine badge
     const isGemini = aiSource === 'gemini';
     const modelBadge = isGemini
       ? `<span class="ai-tag" style="background: var(--accent-light); color: var(--accent-primary); border-color: rgba(37, 99, 235, 0.2);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg> <strong>Gemini 1.5 Vision</strong></span>`
@@ -219,7 +290,6 @@ class ResultsPageController {
 
     this.aiTagsContainer.innerHTML = tags.join('');
 
-    // Connect pill opens AI modal
     const connectPill = this.aiTagsContainer.querySelector('#ai-connect-pill');
     if (connectPill) {
       connectPill.addEventListener('click', () => {
@@ -228,61 +298,201 @@ class ResultsPageController {
     }
   }
 
-  handleFilterChange(filters) {
+  /**
+   * Invoked when conversational refinement assistant updates filters/sort
+   */
+  handleRefinementApplied(result) {
+    this.currentFilters = result.updatedFilters;
+    this.currentSort = result.updatedSort;
+
+    // Sync FilterPanel UI controls to reflect new constraints
+    this.filterPanel.setFilters(this.currentFilters, false);
+
+    // Sync sort select
+    if (this.sortSelect) this.sortSelect.value = this.currentSort;
+
+    // Rerank and filter products
+    this.applySortAndRender();
+  }
+
+  /**
+   * Invoked when user modifies filters through sidebar or mobile drawer
+   */
+  handleFilterPanelChange(panelFilters) {
+    this.currentFilters = {
+      ...this.currentFilters,
+      categories: panelFilters.categories,
+      minScore: panelFilters.minScore,
+      maxPrice: panelFilters.maxPrice,
+      colors: panelFilters.colors,
+      materials: panelFilters.materials
+    };
+
+    if (this.searchId) {
+      memoryService.saveSearchState(this.searchId, { currentFilters: this.currentFilters });
+      if (this.chatRefinement) this.chatRefinement.update();
+    }
+
+    this.applySortAndRender();
+  }
+
+  /**
+   * Applies active filters, sorts items, and handles empty result relaxation
+   */
+  applySortAndRender() {
+    const filters = this.currentFilters || {};
+
     this.filteredProducts = this.allRankedProducts.filter(product => {
-      // Category filter
+      // 1. Category
       if (filters.categories && filters.categories.length > 0) {
         if (!filters.categories.includes(product.category)) return false;
+      } else if (filters.category) {
+        if (product.category.toLowerCase() !== filters.category.toLowerCase()) return false;
       }
 
-      // Min Match Score filter
+      // 2. Strict Price Ceiling (Hard constraint: products above budget are never exact matches)
+      if (filters.maxPrice !== null && filters.maxPrice !== undefined) {
+        if (product.price > Number(filters.maxPrice)) {
+          return false;
+        }
+      }
+
+      // 3. Min Match Score
       if (filters.minScore > 0 && product.matchScore !== null) {
-        if (product.matchScore < filters.minScore) return false;
+        if (product.matchScore < Number(filters.minScore)) return false;
       }
 
-      // Price filter
-      if (product.price > filters.maxPrice) {
-        return false;
-      }
-
-      // Colors filter
+      // 4. Colors
       if (filters.colors && filters.colors.length > 0) {
-        const hasColor = product.colors && product.colors.some(c => filters.colors.includes(c));
+        const pColors = (product.colors || []).map(c => c.toLowerCase());
+        const hasColor = filters.colors.some(fc => pColors.some(pc => pc.includes(fc.toLowerCase()) || fc.toLowerCase().includes(pc)));
         if (!hasColor) return false;
       }
 
-      // Material filter
+      // 5. Materials
       if (filters.materials && filters.materials.length > 0) {
-        if (!filters.materials.includes(product.material)) return false;
+        const pMat = (product.material || '').toLowerCase();
+        const hasMat = filters.materials.some(fm => pMat.includes(fm.toLowerCase()));
+        if (!hasMat) return false;
       }
 
       return true;
     });
 
+    // Apply Sorting
+    if (this.currentSort === 'price_asc') {
+      this.filteredProducts.sort((a, b) => a.price - b.price);
+    } else if (this.currentSort === 'price_desc') {
+      this.filteredProducts.sort((a, b) => b.price - a.price);
+    } else {
+      // Best Match
+      this.filteredProducts.sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0));
+    }
+
+    // Render results or intelligent no-results alternatives
+    if (this.filteredProducts.length === 0) {
+      this.renderNoResultsState();
+    } else {
+      this.renderMatchedResultsState();
+    }
+  }
+
+  renderMatchedResultsState() {
+    if (this.noResultsMountEl) this.noResultsMountEl.style.display = 'none';
+    this.emptyStateEl.style.display = 'none';
+    this.productGridEl.style.display = 'grid';
+    this.productGrid.render(this.filteredProducts);
+    this.visibleCountText.textContent = `Showing ${this.filteredProducts.length} of ${this.allRankedProducts.length} items`;
+  }
+
+  /**
+   * Renders intelligent no-results diagnostic, relaxed alternatives, and actionable adjustments
+   */
+  renderNoResultsState() {
+    this.productGridEl.innerHTML = '';
+    this.productGridEl.style.display = 'none';
+    this.emptyStateEl.style.display = 'none';
+    this.visibleCountText.textContent = '0 exact matches';
+
+    if (this.noResultsMountEl) {
+      this.noResultsMountEl.style.display = 'block';
+
+      const recommendationData = recommendationService.generateAlternatives({
+        catalog: this.allRankedProducts.length ? this.allRankedProducts : this.catalog,
+        filters: this.currentFilters,
+        detectedAttributes: this.detectedAttributes,
+        queryEmbedding: this.queryEmbedding
+      });
+
+      new NoResultsPanel({
+        containerEl: this.noResultsMountEl,
+        recommendationData,
+        onAdjustmentClick: (adj) => this.handleActionableAdjustment(adj)
+      });
+    }
+  }
+
+  /**
+   * Applies an actionable adjustment button from the NoResultsPanel
+   */
+  async handleActionableAdjustment(adjustment) {
+    if (adjustment.type === 'reset') {
+      this.resetAllFilters();
+      return;
+    }
+
+    if (adjustment.type === 'remove') {
+      if (adjustment.filterKey === 'colors') this.currentFilters.colors = [];
+      if (adjustment.filterKey === 'materials') this.currentFilters.materials = [];
+      if (adjustment.filterKey === 'maxPrice') this.currentFilters.maxPrice = null;
+    } else if (adjustment.type === 'modify') {
+      if (adjustment.filterKey === 'maxPrice') this.currentFilters.maxPrice = adjustment.newValue;
+      if (adjustment.filterKey === 'minScore') this.currentFilters.minScore = adjustment.newValue;
+    }
+
+    // Persist to memory
+    if (this.searchId) {
+      memoryService.saveSearchState(this.searchId, { currentFilters: this.currentFilters });
+      memoryService.addMessage(this.searchId, {
+        role: 'assistant',
+        content: `Adjusted search: ${adjustment.label}.`
+      });
+      if (this.chatRefinement) this.chatRefinement.update();
+    }
+
+    // Sync FilterPanel and re-render
+    this.filterPanel.setFilters(this.currentFilters, false);
     this.applySortAndRender();
   }
 
-  applySortAndRender() {
-    const list = [...this.filteredProducts];
+  resetAllFilters() {
+    this.currentFilters = {
+      category: this.detectedAttributes?.category || null,
+      productTypeGroup: detectProductGroup(this.detectedAttributes?.productType, this.detectedAttributes?.category),
+      colors: [],
+      materials: [],
+      styles: [],
+      minScore: 0,
+      maxPrice: null
+    };
 
-    if (this.currentSort === 'price_asc') {
-      list.sort((a, b) => a.price - b.price);
-    } else if (this.currentSort === 'price_desc') {
-      list.sort((a, b) => b.price - a.price);
-    } else {
-      // Best Match
-      list.sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0));
+    this.currentSort = 'best_match';
+    if (this.sortSelect) this.sortSelect.value = 'best_match';
+
+    if (this.searchId) {
+      memoryService.saveSearchState(this.searchId, {
+        currentFilters: this.currentFilters,
+        currentSort: this.currentSort
+      });
+      memoryService.addMessage(this.searchId, {
+        role: 'assistant',
+        content: 'Reset all filters back to initial visual search results.'
+      });
+      if (this.chatRefinement) this.chatRefinement.update();
     }
 
-    if (list.length === 0) {
-      this.productGridEl.innerHTML = '';
-      this.emptyStateEl.style.display = 'flex';
-      this.visibleCountText.textContent = 'No matching products';
-    } else {
-      this.emptyStateEl.style.display = 'none';
-      this.productGrid.render(list);
-      this.visibleCountText.textContent = `Showing ${list.length} of ${this.allRankedProducts.length} items`;
-    }
+    this.filterPanel.resetFilters();
+    this.applySortAndRender();
   }
 }
 

@@ -9,6 +9,8 @@ import admin from 'firebase-admin';
 import { analyzeImageWithGemini } from './analyze-image.js';
 import { generateVisualEmbedding } from './generate-embedding.js';
 import { matchProducts } from './match-products.js';
+import { interpretWithGemini, mergeFilters, generateFeedbackMessage } from './refine-search.js';
+import { suggestAlternatives } from './suggest-alternatives.js';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -136,6 +138,119 @@ app.post('/search-by-image', async (req, res) => {
     res.status(500).json({
       success: false,
       error: err.message || 'Search execution failed.'
+    });
+  }
+});
+
+/**
+ * Endpoint: Conversational Search Refinement
+ * POST /refine-search
+ * Body: { searchId: string, instruction: string, activeFilters?: Object, currentSort?: string, history?: Array }
+ */
+app.post('/refine-search', async (req, res) => {
+  try {
+    const { searchId, instruction, activeFilters = {}, currentSort = 'best_match', history = [] } = req.body;
+    if (!instruction || typeof instruction !== 'string') {
+      return res.status(400).json({ error: 'Missing or invalid instruction in request body.' });
+    }
+
+    let searchDocData = null;
+    let searchRef = null;
+    if (searchId) {
+      searchRef = admin.firestore().collection('searches').doc(searchId);
+      const docSnap = await searchRef.get();
+      if (docSnap.exists) {
+        searchDocData = docSnap.data();
+      }
+    }
+
+    const searchContext = {
+      category: activeFilters.category || searchDocData?.detectedAttributes?.category || 'General',
+      detectedAttributes: searchDocData?.detectedAttributes || {},
+      currentFilters: activeFilters,
+      currentSort
+    };
+
+    // 1. Interpret instruction
+    const interpretation = await interpretWithGemini(instruction, searchContext);
+
+    // 2. Deterministic filter merging
+    const updatedFilters = mergeFilters(activeFilters, interpretation);
+    const updatedSort = interpretation.sortBy || currentSort;
+
+    // 3. Generate feedback message
+    const feedbackMessage = generateFeedbackMessage(interpretation, updatedFilters, updatedSort);
+
+    // 4. Update Firestore search document and subcollection if searchId exists
+    if (searchRef) {
+      const now = admin.firestore.FieldValue.serverTimestamp();
+      await searchRef.set({
+        currentFilters: updatedFilters,
+        currentSort: updatedSort,
+        lastUpdated: now
+      }, { merge: true });
+
+      // Append user message & assistant message to messages subcollection
+      await searchRef.collection('messages').add({
+        role: 'user',
+        content: instruction.trim(),
+        createdAt: now
+      });
+      await searchRef.collection('messages').add({
+        role: 'assistant',
+        content: feedbackMessage,
+        refinement: interpretation,
+        createdAt: now
+      });
+    }
+
+    res.json({
+      success: true,
+      searchId: searchId || null,
+      interpretation,
+      updatedFilters,
+      updatedSort,
+      message: feedbackMessage
+    });
+  } catch (err) {
+    console.error('Error in /refine-search:', err);
+    res.status(500).json({
+      success: false,
+      error: err.message || 'Failed to process search refinement.'
+    });
+  }
+});
+
+/**
+ * Endpoint: Suggest Alternatives for Empty Search Results
+ * POST /suggest-alternatives
+ * Body: { searchId?: string, failedFilters: Object, detectedAttributes?: Object, queryEmbedding?: number[] }
+ */
+app.post('/suggest-alternatives', async (req, res) => {
+  try {
+    const { searchId, failedFilters = {}, detectedAttributes = null, queryEmbedding = null } = req.body;
+
+    // Query catalog from Firestore
+    const snapshot = await admin.firestore().collection('products').get();
+    const catalog = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+
+    const recommendations = suggestAlternatives({
+      catalog,
+      failedFilters,
+      detectedAttributes,
+      queryEmbedding
+    });
+
+    res.json({
+      success: true,
+      searchId: searchId || null,
+      ...recommendations
+    });
+  } catch (err) {
+    console.error('Error in /suggest-alternatives:', err);
+    res.status(500).json({
+      success: false,
+      error: err.message || 'Failed to suggest alternatives.'
     });
   }
 });

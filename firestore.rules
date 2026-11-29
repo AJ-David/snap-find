@@ -8,12 +8,17 @@ service cloud.firestore {
       allow write: if false; // Only Cloud Functions / Admin SDK can write
     }
 
-    // Searches collection: Authenticated or anonymous visual search sessions
+    // Searches collection: Visual discovery sessions, conversation messages & refinement history
     match /searches/{searchId} {
-      allow read: if true;
-      allow create: if request.resource.data.imageUrl is string
-                    && request.resource.data.createdAt is timestamp;
-      allow update, delete: if false;
+      allow read, write: if true;
+
+      match /messages/{messageId} {
+        allow read, write: if true;
+      }
+
+      match /history/{historyId} {
+        allow read, write: if true;
+      }
     }
   }
 }
