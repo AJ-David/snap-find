@@ -1,0 +1,18 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    
+    // Product imagery: Publicly readable
+    match /products/{allPaths=**} {
+      allow read: if true;
+      allow write: if false; // Server seed only
+    }
+
+    // User uploaded visual search queries
+    match /searches/{searchId}/{fileName} {
+      allow read: if true;
+      allow write: if request.resource.size <= 10 * 1024 * 1024 // 10MB max
+                   && request.resource.contentType.matches('image/(jpeg|jpg|png|webp)');
+    }
+  }
+}

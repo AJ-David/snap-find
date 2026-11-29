@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="SnapFind Search Results — AI-powered visual product discoveries" />
+  <title>Search Results — SnapFind</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232563EB'><circle cx='12' cy='12' r='10'/></svg>" />
+
+  <!-- Core Stylesheets -->
+  <script type="module" crossorigin src="/assets/results-DQEgTMbE.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/footer-DNVVuAyo.js">
+  <link rel="modulepreload" crossorigin href="/assets/product-service-8lbjL2uE.js">
+  <link rel="stylesheet" crossorigin href="/assets/footer-CJNbGPOf.css">
+  <link rel="stylesheet" crossorigin href="/assets/results-N5S_hRPe.css">
+</head>
+<body>
+  <!-- Header / Navigation Mount -->
+  <div id="navbar-mount"></div>
+
+  <main>
+    <!-- SEARCH SUMMARY & AI ANALYSIS BAR -->
+    <section class="results-page-header">
+      <div class="container">
+        <div class="search-summary-bar">
+          <div class="search-summary-left">
+            <div class="search-thumbnail-wrap" id="search-thumbnail-wrap">
+              <img src="" alt="Search reference photo" id="search-summary-thumbnail" class="search-thumbnail" />
+            </div>
+            <div class="search-summary-text">
+              <h1 id="search-title">Visual Matches</h1>
+              <p id="search-count-subtitle">Scanning visual catalog...</p>
+            </div>
+          </div>
+          <div>
+            <a href="index.html" class="btn btn-secondary btn-sm" id="btn-new-search">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+              <span>Snap Another</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- AI Detected Attributes Bar -->
+        <div class="ai-analysis-panel" id="ai-analysis-panel">
+          <span class="ai-pill-label">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+            AI Detected:
+          </span>
+          <div id="ai-tags-container" style="display: inline-flex; flex-wrap: wrap; gap: 8px;">
+            <!-- Rendered by results.js -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN RESULTS CONTENT -->
+    <div class="container">
+      <div class="results-container">
+        <!-- FILTER SIDEBAR (Desktop) -->
+        <aside class="filters-sidebar" id="filters-sidebar">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4);">
+            <h2 style="font-size: var(--font-size-base); font-weight: 700;">Filters</h2>
+            <button type="button" class="btn btn-outline btn-sm" id="btn-reset-filters" style="padding: 2px 8px; font-size: 11px;">
+              Reset All
+            </button>
+          </div>
+
+          <!-- Category Filter -->
+          <div class="filter-group">
+            <div class="filter-group-title">
+              <span>Category</span>
+            </div>
+            <ul class="filter-options-list" id="filter-categories-list">
+              <!-- Rendered dynamically -->
+            </ul>
+          </div>
+
+          <!-- Minimum Match Score Filter -->
+          <div class="filter-group">
+            <div class="filter-group-title">
+              <span>Min. Match Score</span>
+              <span id="min-score-label" style="font-size: var(--font-size-xs); color: var(--accent-primary); font-weight: 700;">50%</span>
+            </div>
+            <div class="range-slider-wrap">
+              <input type="range" min="0" max="95" value="50" step="5" class="range-slider" id="min-score-slider" />
+              <div class="range-labels">
+                <span>Any (0%)</span>
+                <span>Exact (95%)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Max Price Filter -->
+          <div class="filter-group">
+            <div class="filter-group-title">
+              <span>Max Price</span>
+              <span id="price-range-label" style="font-size: var(--font-size-xs); color: var(--text-primary); font-weight: 700;">₦500,000</span>
+            </div>
+            <div class="range-slider-wrap">
+              <input type="range" min="10000" max="600000" value="600000" step="10000" class="range-slider" id="price-slider" />
+              <div class="range-labels">
+                <span>₦10,000</span>
+                <span>₦600,000+</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Color Filter -->
+          <div class="filter-group">
+            <div class="filter-group-title">
+              <span>Color</span>
+            </div>
+            <div class="filter-color-dots" id="filter-colors-list">
+              <!-- Rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- Material Filter -->
+          <div class="filter-group">
+            <div class="filter-group-title">
+              <span>Material</span>
+            </div>
+            <ul class="filter-options-list" id="filter-materials-list">
+              <!-- Rendered dynamically -->
+            </ul>
+          </div>
+        </aside>
+
+        <!-- RESULTS GRID AREA -->
+        <section class="results-main">
+          <!-- Toolbar -->
+          <div class="results-toolbar">
+            <div class="results-count-display">
+              <span id="visible-count-text">Showing matches</span>
+            </div>
+
+            <div class="results-actions">
+              <button type="button" class="btn btn-outline btn-sm mobile-filter-btn" id="mobile-filter-open-btn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                <span>Filters</span>
+              </button>
+
+              <label for="sort-select" class="sr-only">Sort by</label>
+              <select id="sort-select" class="sort-select" aria-label="Sort products">
+                <option value="best_match" selected>Best Match</option>
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Product Grid -->
+          <div class="product-grid" id="product-grid">
+            <!-- Populated by results.js -->
+          </div>
+
+          <!-- Empty State -->
+          <div class="results-empty-state" id="results-empty-state" style="display: none;">
+            <div class="results-empty-icon">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
+            </div>
+            <h3 style="font-size: var(--font-size-lg); font-weight: 700;">No products match your current filters</h3>
+            <p style="font-size: var(--font-size-sm); color: var(--text-secondary); max-width: 420px;">
+              Try relaxing your minimum match score or price threshold, or reset all active filters.
+            </p>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-empty-reset">
+              Reset Filters
+            </button>
+          </div>
+
+          <!-- API / Error State -->
+          <div class="results-empty-state" id="results-error-state" style="display: none; border-color: rgba(220, 38, 38, 0.3);">
+            <div class="results-empty-icon" style="color: var(--error);">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            </div>
+            <h3 style="font-size: var(--font-size-lg); font-weight: 700;" id="error-title">Visual Search Unavailable</h3>
+            <p style="font-size: var(--font-size-sm); color: var(--text-secondary); max-width: 420px;" id="error-desc">
+              We encountered an issue analyzing this image. Please retry or pick a different photo.
+            </p>
+            <div style="display: flex; gap: var(--space-3); margin-top: var(--space-2);">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-retry-search">
+                Retry Search
+              </button>
+              <a href="index.html" class="btn btn-outline btn-sm">
+                Choose New Image
+              </a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Mobile Filter Slide-out Modal/Drawer -->
+  <div class="modal-backdrop" id="mobile-filter-modal">
+    <div class="modal-dialog" style="max-height: 90vh; display: flex; flex-direction: column;">
+      <div class="modal-header">
+        <h2 class="modal-title">Filter Matches</h2>
+        <button type="button" class="modal-close-btn" id="mobile-filter-close" aria-label="Close filters">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="mobile-filter-body" style="overflow-y: auto; flex: 1;">
+        <!-- Mirrored filters -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" id="mobile-filter-reset">Reset</button>
+        <button type="button" class="btn btn-primary" id="mobile-filter-apply">Apply Filters</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer Mount -->
+  <div id="footer-mount"></div>
+
+  <!-- Page Logic -->
+</body>
+</html>

@@ -1,0 +1,58 @@
+/* ==========================================================================
+   SnapFind — Responsive Overrides & Mobile Utilities
+   ========================================================================== */
+
+/* Mobile Touch Optimizations */
+@media (max-width: 767px) {
+  :root {
+    --header-height: 64px;
+  }
+
+  .section {
+    padding-top: var(--space-8);
+    padding-bottom: var(--space-8);
+  }
+
+  .upload-dropzone {
+    padding: var(--space-8) var(--space-4);
+  }
+
+  .preview-media-box {
+    max-width: 100%;
+  }
+
+  .preview-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .preview-actions .btn {
+    width: 100%;
+  }
+
+  .cart-drawer {
+    max-width: 100%;
+  }
+
+  .search-summary-left {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .search-thumbnail-wrap {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+/* Print Styles */
+@media print {
+  .site-header,
+  .cart-drawer,
+  .cart-overlay,
+  .site-footer,
+  .upload-card,
+  .toast-container {
+    display: none !important;
+  }
+}

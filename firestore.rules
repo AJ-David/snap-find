@@ -1,0 +1,19 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Product Catalog: Publicly readable by all shoppers, writeable only by backend / admin
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if false; // Only Cloud Functions / Admin SDK can write
+    }
+
+    // Searches collection: Authenticated or anonymous visual search sessions
+    match /searches/{searchId} {
+      allow read: if true;
+      allow create: if request.resource.data.imageUrl is string
+                    && request.resource.data.createdAt is timestamp;
+      allow update, delete: if false;
+    }
+  }
+}
