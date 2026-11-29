@@ -90,7 +90,7 @@ class RecommendationService {
           return true;
         });
 
-      // If strict color filter yielded no candidates, relax color to surface same-category items
+      // If strict color filter returned no candidates, relax color to surface same-category items
       if (candidatesAbove.length === 0) {
         candidatesAbove = sameCategoryItems.filter(p => p.price > maxPrice);
       }
@@ -176,3 +176,4 @@ class RecommendationService {
 }
 
 export const recommendationService = new RecommendationService();
+

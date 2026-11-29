@@ -164,7 +164,9 @@ class MemoryService {
         updatedAt: Date.now()
       };
 
-      this.saveSearchState(recoveredDoc.searchId, recoveredDoc);
+      // Store directly in memoryCache and persistent store without recursive saveSearchState
+      this.memoryCache.set(recoveredDoc.searchId, recoveredDoc);
+      Storage.set(`${SEARCH_DOC_PREFIX}${recoveredDoc.searchId}`, recoveredDoc);
       return recoveredDoc;
     }
 
@@ -180,7 +182,11 @@ class MemoryService {
   saveSearchState(searchId, updates) {
     if (!searchId) return null;
 
-    const existing = this.getSearchState(searchId) || {};
+    // Retrieve directly from cache or storage to prevent recursion
+    const existing = this.memoryCache.get(searchId)
+      || Storage.get(`${SEARCH_DOC_PREFIX}${searchId}`)
+      || {};
+
     const merged = {
       ...existing,
       ...updates,
@@ -320,3 +326,4 @@ class MemoryService {
 }
 
 export const memoryService = new MemoryService();
+

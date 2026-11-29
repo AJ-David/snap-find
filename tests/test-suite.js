@@ -11,6 +11,7 @@ import { isShirtProduct, detectProductGroup, PRODUCT_GROUPS } from '../js/utils/
 import { refinementService } from '../js/services/refinement-service.js';
 import { recommendationService } from '../js/services/recommendation-service.js';
 import { memoryService } from '../js/services/memory-service.js';
+import { Storage } from '../js/utils/storage.js';
 
 let passed = 0;
 let total = 0;
@@ -444,6 +445,24 @@ it('memoryService must generate collision-resistant IDs and persist state', () =
   assert.strictEqual(finalState.currentFilters.maxPrice, 20000);
   assert.strictEqual(finalState.currentSort, 'price_asc');
   assert(finalState.history.length >= 1, 'Filter history must be recorded');
+});
+
+it('memoryService must recover session from active search without recursion/stack overflow', () => {
+  const testId = 'srch_fresh_' + Date.now();
+  memoryService.memoryCache.clear();
+  Storage.remove(`snapfind_search_doc_${testId}`);
+  Storage.setSession('snapfind_active_search', {
+    searchId: testId,
+    imageUrl: 'data:image/jpeg;base64,fresh_mock',
+    queryName: 'Fresh Search',
+    detectedAttributes: { category: 'Fashion', productType: 'Shirt' }
+  });
+
+  // Must recover safely without Maximum call stack size exceeded
+  const recovered = memoryService.getSearchState(testId);
+  assert(recovered !== null, 'Recovered document should not be null');
+  assert.strictEqual(recovered.searchId, testId);
+  assert.strictEqual(recovered.queryName, 'Fresh Search');
 });
 
 console.log(`\nResults: ${passed} / ${total} tests passed.`);
