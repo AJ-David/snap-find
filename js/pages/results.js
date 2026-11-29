@@ -35,6 +35,7 @@ class ResultsPageController {
     this.detectedAttributes = null;
     this.queryEmbedding = null;
     this.chatRefinement = null;
+    this.aiSource = 'gemini';
 
     this.initDOM();
   }
@@ -134,6 +135,7 @@ class ResultsPageController {
 
   async handleVisualSearch(existingSearchDoc = null) {
     let searchDoc = existingSearchDoc;
+    let aiSource = searchDoc?.aiSource || (geminiService.hasApiKey() ? 'gemini' : 'cv');
 
     if (!searchDoc) {
       const { searchId, imageUrl, queryName, detectedAttributes } = this.activeSearch || {};
@@ -144,7 +146,6 @@ class ResultsPageController {
 
       // 2. Multimodal AI Attribute Understanding
       let attributes = detectedAttributes;
-      let aiSource = 'gemini';
 
       if (!attributes) {
         const aiResult = await geminiService.analyzeImage(imageUrl, queryName);
@@ -153,6 +154,7 @@ class ResultsPageController {
       }
 
       this.detectedAttributes = attributes;
+      this.aiSource = aiSource;
 
       // 3. Initialize persistent search session in memoryService
       searchDoc = memoryService.initSearchSession({
@@ -163,6 +165,8 @@ class ResultsPageController {
         queryEmbedding: this.queryEmbedding,
         initialSort: 'best_match'
       });
+      searchDoc.aiSource = aiSource;
+      memoryService.saveSearchState(this.searchId, { aiSource });
     } else {
       // Restoring from memory
       this.searchId = searchDoc.searchId;
@@ -170,6 +174,8 @@ class ResultsPageController {
       this.queryEmbedding = searchDoc.queryEmbedding || await extractClientVisualEmbedding(searchDoc.imageUrl);
       this.currentFilters = searchDoc.currentFilters || {};
       this.currentSort = searchDoc.currentSort || 'best_match';
+      this.aiSource = searchDoc.aiSource || (geminiService.hasApiKey() ? 'gemini' : 'cv');
+      aiSource = this.aiSource;
     }
 
     // Set active ID
