@@ -14,15 +14,15 @@ export function renderFooter() {
       <div class="container">
         <div class="footer-top">
           <div class="footer-brand">
-            <div class="brand-logo">
-              <div class="brand-icon-wrap" style="width: 30px; height: 30px;">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <a href="index.html" class="brand-logo">
+              <div class="brand-icon-wrap">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                   <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
                   <circle cx="12" cy="13" r="4"/>
                 </svg>
               </div>
               <span>SnapFind<span class="accent-dot">.</span></span>
-            </div>
+            </a>
             <p class="footer-tagline">
               Find anything. Just snap it. Multimodal visual discovery and AI-powered product matching for modern shoppers.
             </p>
@@ -60,12 +60,12 @@ export function renderFooter() {
           <div>
             © ${currentYear} SnapFind Inc. Built with Google Gemini & Firebase. All rights reserved.
           </div>
-          <div style="display: flex; gap: var(--space-4);">
+          <div class="footer-bottom-links">
             <span>Nigeria (₦ NGN)</span>
             <span>•</span>
-            <span>Privacy Policy</span>
+            <a href="javascript:void(0)">Privacy Policy</a>
             <span>•</span>
-            <span>Terms of Service</span>
+            <a href="javascript:void(0)">Terms of Service</a>
           </div>
         </div>
       </div>
