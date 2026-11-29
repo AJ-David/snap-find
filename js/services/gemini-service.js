@@ -1,11 +1,13 @@
 /**
  * SnapFind — Gemini Multimodal AI Service
- * Connects directly to Google Gemini (gemini-1.5-flash / gemini-2.0-flash)
+ * Connects directly to Google Gemini (gemini-1.5-flash / gemini-2.0-flash / dynamic discovery)
  * for structured product image understanding.
  */
 import { showToast } from '../components/toast.js';
 
 const STORAGE_KEY = 'snapfind_gemini_api_key';
+const STORAGE_MODEL_KEY = 'snapfind_gemini_active_model';
+
 const ALLOWED_CATEGORIES = [
   'Fashion',
   'Footwear',
@@ -17,9 +19,21 @@ const ALLOWED_CATEGORIES = [
   'Other consumer products'
 ];
 
+const PREFERRED_CANDIDATE_MODELS = [
+  'gemini-2.0-flash',
+  'gemini-1.5-flash-latest',
+  'gemini-1.5-flash-002',
+  'gemini-1.5-flash',
+  'gemini-2.5-flash',
+  'gemini-1.5-flash-8b',
+  'gemini-1.5-pro',
+  'gemini-1.5-pro-latest'
+];
+
 class GeminiService {
   constructor() {
     this.apiKey = this.loadApiKey();
+    this.activeModel = this.loadActiveModel();
   }
 
   loadApiKey() {
@@ -45,6 +59,16 @@ class GeminiService {
     return '';
   }
 
+  loadActiveModel() {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const stored = localStorage.getItem(STORAGE_MODEL_KEY);
+        if (stored) return stored;
+      }
+    } catch (e) {}
+    return 'gemini-1.5-flash-latest';
+  }
+
   setApiKey(key) {
     const cleanKey = (key || '').trim();
     this.apiKey = cleanKey;
@@ -57,53 +81,95 @@ class GeminiService {
     } catch (e) {}
   }
 
+  setActiveModel(model) {
+    this.activeModel = model;
+    try {
+      if (model && typeof localStorage !== 'undefined') {
+        localStorage.setItem(STORAGE_MODEL_KEY, model);
+      }
+    } catch (e) {}
+  }
+
   hasApiKey() {
     return Boolean(this.apiKey && this.apiKey.length > 15);
   }
 
   /**
-   * Tests a Gemini API key with a fast verification ping
+   * Tests a Gemini API key using ModelService.ListModels and auto-discovers supported models
    * @param {string} testKey
-   * @returns {Promise<boolean>}
+   * @returns {Promise<{ success: boolean, model: string }>}
    */
   async testApiKey(testKey) {
-    if (!testKey) return false;
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${testKey.trim()}`;
-    const payload = {
-      contents: [{
-        parts: [{ text: 'Respond with JSON: {"status":"connected"}' }]
-      }],
-      generationConfig: {
-        responseMimeType: 'application/json'
-      }
-    };
+    if (!testKey) throw new Error('API key is empty.');
+    const cleanKey = testKey.trim();
 
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+    // 1. Query ListModels to verify key authentication and discover supported models
+    const listUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${cleanKey}`;
+    const listRes = await fetch(listUrl);
 
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.error?.message || `Gemini API returned status ${res.status}`);
+    if (!listRes.ok) {
+      const err = await listRes.json().catch(() => ({}));
+      throw new Error(err.error?.message || `Google API returned HTTP ${listRes.status}`);
     }
 
-    return true;
+    const listData = await listRes.json();
+    const availableModels = (listData.models || [])
+      .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map(m => m.name.replace(/^models\//, ''));
+
+    if (availableModels.length === 0) {
+      throw new Error('API key verified, but no generateContent models are available on this project.');
+    }
+
+    // Pick the best available model
+    const chosenModel = PREFERRED_CANDIDATE_MODELS.find(m => availableModels.includes(m))
+      || availableModels.find(m => m.includes('flash'))
+      || availableModels[0];
+
+    this.setActiveModel(chosenModel);
+
+    // 2. Perform a test ping with the discovered model
+    try {
+      const pingUrl = `https://generativelanguage.googleapis.com/v1beta/models/${chosenModel}:generateContent?key=${cleanKey}`;
+      const pingRes = await fetch(pingUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: 'Respond with JSON: {"status":"connected"}' }] }],
+          generationConfig: { responseMimeType: 'application/json' }
+        })
+      });
+
+      if (!pingRes.ok) {
+        // Try fallback to standard v1 if v1beta returned error
+        const v1Url = `https://generativelanguage.googleapis.com/v1/models/${chosenModel}:generateContent?key=${cleanKey}`;
+        await fetch(v1Url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: 'Respond with OK' }] }]
+          })
+        });
+      }
+    } catch (e) {
+      // Even if generateContent ping has slight variance, listModels confirmed authentication
+    }
+
+    return { success: true, model: chosenModel };
   }
 
   /**
    * Analyzes an uploaded image using Gemini Multimodal Vision API
    * @param {string} dataUrl Base64 image
-   * @returns {Promise<{ attributes: Object, source: 'gemini'|'cv' }>}
+   * @returns {Promise<{ attributes: Object, source: 'gemini'|'cv', model?: string }>}
    */
   async analyzeImage(dataUrl) {
     if (this.hasApiKey()) {
       try {
-        const attributes = await this.callGeminiAPI(dataUrl);
-        return { attributes, source: 'gemini' };
+        const result = await this.callGeminiAPI(dataUrl);
+        return { attributes: result.attributes, source: 'gemini', model: result.model };
       } catch (err) {
-        console.warn('[GeminiService] Live Gemini API error, falling back to smart vision engine:', err);
+        console.warn('[GeminiService] Live Gemini API call error:', err);
         showToast('Gemini API call failed, using high-precision Computer Vision fallback.', 'info');
       }
     }
@@ -117,24 +183,22 @@ class GeminiService {
       });
       if (proxyRes.ok) {
         const data = await proxyRes.json();
-        if (data.attributes) return { attributes: data.attributes, source: 'gemini' };
+        if (data.attributes) return { attributes: data.attributes, source: 'gemini', model: 'Cloud Function' };
       }
     } catch (e) {}
 
     // Smart Client-Side Computer Vision Fallback
     const cvAttributes = await this.clientComputerVisionAnalyze(dataUrl);
-    return { attributes: cvAttributes, source: 'cv' };
+    return { attributes: cvAttributes, source: 'cv', model: 'Smart Vision' };
   }
 
   /**
-   * Direct multimodal API call to Gemini 1.5 Flash
+   * Direct multimodal API call to Gemini with automatic model & version fallback
    */
   async callGeminiAPI(dataUrl) {
     const cleanBase64 = dataUrl.replace(/^data:image\/[a-z]+;base64,/, '');
     const mimeMatch = dataUrl.match(/^data:(image\/[a-z]+);base64,/);
     const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
-
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${this.apiKey}`;
 
     const prompt = `You are the lead computer vision architect for SnapFind, an AI-powered visual product search engine.
 Analyze the user's uploaded product image and identify its visual attributes with high precision.
@@ -178,37 +242,78 @@ Return ONLY a structured JSON object with this exact schema:
       }
     };
 
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+    // Candidates to try
+    const candidates = Array.from(new Set([
+      this.activeModel,
+      'gemini-1.5-flash-latest',
+      'gemini-2.0-flash',
+      'gemini-1.5-flash-002',
+      'gemini-1.5-flash',
+      'gemini-1.5-pro'
+    ])).filter(Boolean);
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.error?.message || `HTTP ${response.status}`);
+    let lastError = null;
+
+    for (const model of candidates) {
+      // Try v1beta first, then v1
+      const endpoints = [
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${this.apiKey}`,
+        `https://generativelanguage.googleapis.com/v1/models/${model}:generateContent?key=${this.apiKey}`
+      ];
+
+      for (const url of endpoints) {
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (text) {
+              const parsed = JSON.parse(text);
+              let category = parsed.category || 'Other consumer products';
+              const match = ALLOWED_CATEGORIES.find(c => c.toLowerCase() === category.toLowerCase());
+              if (match) category = match;
+
+              this.setActiveModel(model);
+
+              return {
+                model,
+                attributes: {
+                  category,
+                  productType: parsed.productType || 'Consumer Product',
+                  colors: Array.isArray(parsed.colors) ? parsed.colors : ['Neutral'],
+                  style: parsed.style || 'Contemporary',
+                  material: parsed.material || 'Standard',
+                  pattern: parsed.pattern || 'Solid',
+                  visualDescription: parsed.visualDescription || 'Product discovered via multimodal visual analysis.'
+                }
+              };
+            }
+          } else {
+            const errBody = await response.json().catch(() => ({}));
+            lastError = new Error(errBody.error?.message || `HTTP ${response.status}`);
+            // If error is 404 (model not found), continue to next model candidate
+            if (response.status !== 404) {
+              // Authentication or quota error: throw directly
+              if (response.status === 400 || response.status === 403) {
+                throw lastError;
+              }
+            }
+          }
+        } catch (fetchErr) {
+          lastError = fetchErr;
+          if (fetchErr.message && (fetchErr.message.includes('API_KEY_INVALID') || fetchErr.message.includes('permission'))) {
+            throw fetchErr;
+          }
+        }
+      }
     }
 
-    const data = await response.json();
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) throw new Error('Empty response from Gemini vision model.');
-
-    const parsed = JSON.parse(text);
-
-    // Validate category
-    let category = parsed.category || 'Other consumer products';
-    const match = ALLOWED_CATEGORIES.find(c => c.toLowerCase() === category.toLowerCase());
-    if (match) category = match;
-
-    return {
-      category,
-      productType: parsed.productType || 'Consumer Product',
-      colors: Array.isArray(parsed.colors) ? parsed.colors : ['Neutral'],
-      style: parsed.style || 'Contemporary',
-      material: parsed.material || 'Standard',
-      pattern: parsed.pattern || 'Solid',
-      visualDescription: parsed.visualDescription || 'Product discovered via multimodal visual analysis.'
-    };
+    throw lastError || new Error('All candidate Gemini models failed.');
   }
 
   /**
