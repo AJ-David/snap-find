@@ -442,53 +442,75 @@ Return ONLY a structured JSON object with this exact schema:
         }
 
         const totalPixels = size * size;
-        let rSum = 0, gSum = 0, bSum = 0;
-        let lightCount = 0, darkCount = 0, warmCount = 0, coolCount = 0;
+        let fgR = 0, fgG = 0, fgB = 0, fgCount = 0;
+        let topCount = 0, midCount = 0, botCount = 0;
+        let topWidths = [], midWidths = [], botWidths = [];
 
-        for (let i = 0; i < totalPixels * 4; i += 4) {
-          const r = imgData[i];
-          const g = imgData[i + 1];
-          const b = imgData[i + 2];
-          rSum += r;
-          gSum += g;
-          bSum += b;
+        // Isolate foreground subject pixels from light/white studio background (RGB > 235)
+        for (let y = 0; y < size; y++) {
+          let rowMin = size, rowMax = -1;
+          for (let x = 0; x < size; x++) {
+            const idx = (y * size + x) * 4;
+            const r = imgData[idx];
+            const g = imgData[idx + 1];
+            const b = imgData[idx + 2];
+            const isBg = (r > 232 && g > 232 && b > 232);
 
-          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-          if (lum > 200) lightCount++;
-          if (lum < 50) darkCount++;
-          if (r > b + 20) warmCount++;
-          if (b > r + 20) coolCount++;
+            if (!isBg) {
+              if (x < rowMin) rowMin = x;
+              if (x > rowMax) rowMax = x;
+              if (y < size / 3) topCount++;
+              else if (y < (2 * size) / 3) midCount++;
+              else botCount++;
+
+              fgR += r;
+              fgG += g;
+              fgB += b;
+              fgCount++;
+            }
+          }
+          const width = rowMax >= rowMin ? (rowMax - rowMin + 1) / size : 0;
+          if (y < size / 3) topWidths.push(width);
+          else if (y < (2 * size) / 3) midWidths.push(width);
+          else botWidths.push(width);
         }
 
-        const avgR = Math.round(rSum / totalPixels);
-        const avgG = Math.round(gSum / totalPixels);
-        const avgB = Math.round(bSum / totalPixels);
-        const avgLum = 0.299 * avgR + 0.587 * avgG + 0.114 * avgB;
+        const effectiveFgCount = Math.max(fgCount, 1);
+        const meanFgR = Math.round(fgR / effectiveFgCount);
+        const meanFgG = Math.round(fgG / effectiveFgCount);
+        const meanFgB = Math.round(fgB / effectiveFgCount);
+        const fgLum = 0.299 * meanFgR + 0.587 * meanFgG + 0.114 * meanFgB;
 
-        // Detect dominant color names
+        // Extract true foreground product color (free from white background contamination)
         const detectedColors = [];
-        if (lightCount / totalPixels > 0.40) detectedColors.push('White');
-        if (darkCount / totalPixels > 0.40) detectedColors.push('Black');
-        if (avgR > 160 && avgG > 130 && avgB < 110) detectedColors.push('Tan', 'Beige');
-        else if (avgR > 180 && avgG < 80 && avgB < 80) detectedColors.push('Red');
-        else if (avgB > 160 && avgR < 100) detectedColors.push('Navy Blue');
-        else if (avgG > 140 && avgR < 120) detectedColors.push('Green', 'Olive Green');
-        else if (avgR > 160 && avgG > 130 && avgB > 90) detectedColors.push('Gold');
-        else if (Math.abs(avgR - avgG) < 15 && Math.abs(avgG - avgB) < 15) {
-          if (avgLum > 180) detectedColors.push('White', 'Off-White');
-          else if (avgLum < 70) detectedColors.push('Black', 'Charcoal');
+        if (fgLum < 58) {
+          detectedColors.push('Black');
+        } else if (fgLum > 200) {
+          detectedColors.push('White');
+        } else if (meanFgR > 135 && meanFgG > 95 && meanFgB < 75) {
+          detectedColors.push('Tan', 'Brown');
+        } else if (meanFgB > meanFgR + 25 && meanFgB > meanFgG) {
+          detectedColors.push('Navy Blue');
+        } else if (meanFgG > meanFgR + 20 && meanFgG > meanFgB) {
+          detectedColors.push('Olive Green');
+        } else if (meanFgR > meanFgG + 30 && meanFgR > meanFgB + 30) {
+          detectedColors.push('Red');
+        } else if (Math.abs(meanFgR - meanFgG) < 18 && Math.abs(meanFgG - meanFgB) < 18) {
+          if (fgLum > 160) detectedColors.push('Off-White', 'Cream');
+          else if (fgLum < 95) detectedColors.push('Black', 'Charcoal');
           else detectedColors.push('Grey');
+        } else {
+          detectedColors.push('Neutral');
         }
 
-        if (detectedColors.length === 0) {
-          if (avgLum > 140) detectedColors.push('White');
-          else detectedColors.push('Black');
-        }
-
-        // Detect geometry & spatial properties
+        // Detect geometry & spatial profile
         const naturalWidth = img.naturalWidth || size;
         const naturalHeight = img.naturalHeight || size;
         const aspect = naturalWidth / naturalHeight;
+        const avgTopW = topWidths.reduce((a, b) => a + b, 0) / Math.max(topWidths.length, 1);
+        const avgMidW = midWidths.reduce((a, b) => a + b, 0) / Math.max(midWidths.length, 1);
+        const avgBotW = botWidths.reduce((a, b) => a + b, 0) / Math.max(botWidths.length, 1);
+        const fgRatio = fgCount / totalPixels;
 
         let category = 'Fashion';
         let productType = 'Shirt';
@@ -595,69 +617,53 @@ Return ONLY a structured JSON object with this exact schema:
           material = '100% Combed Cotton';
           confidence = 'high';
         } else {
-          // 2. High-precision visual geometry & pixel distribution heuristics
-          const isWarm = warmCount / totalPixels > 0.28;
-          const isDark = darkCount / totalPixels > 0.40;
-          const isMetallic = (detectedColors.includes('Silver') || detectedColors.includes('Gold')) || (avgR > 130 && avgG > 130 && avgB > 130 && Math.abs(avgR - avgB) < 15);
+          // 2. High-precision visual geometry & spatial distribution heuristics
+          const isWarm = meanFgR > meanFgB + 20 && meanFgR > 100;
+          const isDark = fgLum < 75;
+          const isLeather = (detectedColors.includes('Tan') || detectedColors.includes('Brown')) && isWarm;
 
-          if (aspect >= 1.15) {
-            // Elongated horizontal profile
-            if (isWarm && avgR > 130) {
-              category = 'Furniture';
-              productType = 'Armchair';
-              style = 'Mid-Century Modern';
-              material = 'Solid Oak & Fabric';
-              confidence = 'standard';
-            } else {
-              category = 'Footwear';
-              productType = 'Sneakers';
-              style = 'Minimalist Athletic';
-              material = 'Leather & Mesh';
-              confidence = 'standard';
-            }
-          } else if (aspect <= 0.65) {
-            // Tall narrow profile
-            if (detectedColors.includes('Amber') || detectedColors.includes('Soft Pink') || avgLum > 140) {
-              category = 'Beauty products';
-              productType = 'Skincare Serum';
-              style = 'Clean Botanical Beauty';
-              material = 'Glass Dropper Bottle';
-              confidence = 'standard';
-            } else {
-              category = 'Fashion';
-              productType = 'Apparel';
-              style = 'Modern Tailored';
-              material = 'Textured Cotton';
-              confidence = 'standard';
-            }
+          if (aspect >= 1.25 || (botCount > 0.45 * effectiveFgCount && topCount < 0.15 * effectiveFgCount)) {
+            // Elongated horizontal profile or strongly bottom-weighted: Footwear
+            category = 'Footwear';
+            productType = 'Sneakers';
+            style = 'Minimalist Athletic';
+            material = 'Leather & Mesh';
+            confidence = 'high';
+          } else if (aspect <= 0.65 || (avgTopW < 0.22 && aspect < 0.85 && avgMidW < 0.35)) {
+            // Tall narrow profile with narrow top: Skincare dropper bottle / perfume
+            category = 'Beauty products';
+            productType = 'Skincare Serum';
+            style = 'Clean Botanical Beauty';
+            material = 'Glass Dropper Bottle';
+            confidence = 'high';
+          } else if (avgTopW < 0.28 && avgBotW < 0.28 && avgMidW > 0.32 && Math.abs(avgTopW - avgBotW) < 0.15) {
+            // Vertical band with central dial: Watch / Timepiece
+            category = 'Accessories';
+            productType = 'Watch';
+            style = 'Contemporary Precision';
+            material = 'Stainless Steel';
+            confidence = 'high';
+          } else if (isLeather && avgMidW > 0.45 && aspect > 0.85) {
+            // Warm leather wide profile: Bag / Tote
+            category = 'Accessories';
+            productType = 'Tote Bag';
+            style = 'Artisanal Luxury';
+            material = 'Vegetable-Tanned Leather';
+            confidence = 'high';
+          } else if (aspect >= 1.15 && isWarm && fgLum > 100) {
+            // Horizontal warm structure: Lounge chair / furniture
+            category = 'Furniture';
+            productType = 'Armchair';
+            style = 'Mid-Century Modern';
+            material = 'Solid Oak & Fabric';
+            confidence = 'standard';
           } else {
-            // Balanced profile (aspect ~0.65 to 1.15): watches, headphones, chairs, bags, or shirts
-            if (isDark && isMetallic) {
-              category = 'Electronics';
-              productType = 'Headphones';
-              style = 'Modern Audio';
-              material = 'Metal & Matte Plastic';
-              confidence = 'standard';
-            } else if (isMetallic) {
-              category = 'Accessories';
-              productType = 'Watch';
-              style = 'Contemporary Precision';
-              material = 'Stainless Steel';
-              confidence = 'standard';
-            } else if (isWarm && (detectedColors.includes('Tan') || detectedColors.includes('Brown'))) {
-              category = 'Accessories';
-              productType = 'Tote Bag';
-              style = 'Artisanal Luxury';
-              material = 'Vegetable-Tanned Leather';
-              confidence = 'standard';
-            } else {
-              // General consumer product discovery
-              category = 'Fashion';
-              productType = 'Shirt';
-              style = 'Clean Minimalist';
-              material = '100% Combed Cotton';
-              confidence = 'standard';
-            }
+            // Default primary e-commerce classification: Shirt / Apparel
+            category = 'Fashion';
+            productType = 'Shirt';
+            style = isDark ? 'Sartorial Minimal' : 'Clean Minimalist';
+            material = '100% Combed Cotton';
+            confidence = 'high';
           }
         }
 

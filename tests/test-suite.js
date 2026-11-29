@@ -218,6 +218,33 @@ it('Query: T-Shirt must return ONLY shirts and tops', () => {
   assert(ranked[0].matchScore >= 90);
 });
 
+it('Query: Black Button-Down Shirt must return ONLY shirts with tailored black shirt at top (>=90% match)', () => {
+  const blackShirtQuery = {
+    category: 'Fashion',
+    productType: 'Shirt',
+    colors: ['Black'],
+    style: 'Sartorial Minimal',
+    material: '100% Combed Cotton',
+    pattern: 'Solid'
+  };
+  const queryEmbedding = computeProductFeatureVector(blackShirtQuery);
+
+  const ranked = engine.rankProducts({
+    queryEmbedding,
+    detectedAttributes: blackShirtQuery,
+    catalog: INITIAL_CATALOG
+  });
+
+  assert(ranked.length > 0, 'Must return matching black shirts');
+  for (const item of ranked) {
+    assert(isShirtProduct(item), `Non-shirt product appeared: ${item.name}`);
+  }
+  assert.strictEqual(ranked[0].category, 'Fashion');
+  assert(ranked[0].colors.includes('Black'), `Top item should be Black, got ${ranked[0].colors}`);
+  assert(ranked[0].matchScore >= 90, `Top match should be >= 90%, got ${ranked[0].matchScore}%`);
+  assert(ranked[0].id.includes('snap-shirt-black'), `Top item should be tailored black shirt, got ${ranked[0].id}`);
+});
+
 it('Cross-category mismatch penalty must keep unrelated categories from dominating', () => {
   const shoeQuery = {
     category: 'Footwear',

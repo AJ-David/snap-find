@@ -196,6 +196,8 @@ export function extractImageVisualFeatures(dataUrl) {
       const totalPixels = size * size;
       let rSum = 0, gSum = 0, bSum = 0;
       let lightPixels = 0, darkPixels = 0, earthPixels = 0, vividPixels = 0;
+      let fgR = 0, fgG = 0, fgB = 0, fgCount = 0;
+      let fgLight = 0, fgDark = 0, fgEarth = 0, fgVivid = 0;
       let topLum = 0, bottomLum = 0, centerLum = 0;
       const luminances = [];
 
@@ -222,6 +224,18 @@ export function extractImageVisualFeatures(dataUrl) {
           if (r > g && g > b && sat > 0.2 && sat < 0.7) earthPixels++;
           if (sat > 0.45) vividPixels++;
 
+          const isBg = (r > 0.91 && g > 0.91 && b > 0.91);
+          if (!isBg) {
+            fgR += r;
+            fgG += g;
+            fgB += b;
+            fgCount++;
+            if (lum > 0.70) fgLight++;
+            if (lum < 0.25) fgDark++;
+            if (r > g && g > b && sat > 0.2 && sat < 0.7) fgEarth++;
+            if (sat > 0.45) fgVivid++;
+          }
+
           if (y < size / 2) topLum += lum;
           else bottomLum += lum;
 
@@ -231,9 +245,14 @@ export function extractImageVisualFeatures(dataUrl) {
         }
       }
 
-      const meanR = rSum / totalPixels;
-      const meanG = gSum / totalPixels;
-      const meanB = bSum / totalPixels;
+      // If there is an isolated foreground subject occupying > 5% of the frame against a white studio background,
+      // base color and tone dimensions on the actual product subject rather than white background contamination.
+      const hasStudioBg = fgCount >= (totalPixels * 0.05) && fgCount <= (totalPixels * 0.92);
+      const effectiveCount = hasStudioBg ? fgCount : totalPixels;
+
+      const meanR = (hasStudioBg ? fgR : rSum) / effectiveCount;
+      const meanG = (hasStudioBg ? fgG : gSum) / effectiveCount;
+      const meanB = (hasStudioBg ? fgB : bSum) / effectiveCount;
       const meanLum = 0.299 * meanR + 0.587 * meanG + 0.114 * meanB;
 
       const maxC = Math.max(meanR, meanG, meanB);
@@ -258,10 +277,19 @@ export function extractImageVisualFeatures(dataUrl) {
       }
       const complexity = Math.min(1, (edgeSum / totalPixels) * 4);
 
-      const isLight = lightPixels / totalPixels;
-      const isDark = darkPixels / totalPixels;
-      const isEarth = earthPixels / totalPixels;
-      const isVivid = vividPixels / totalPixels;
+      // Tone weights aligned with computeProductFeatureVector
+      const isLight = hasStudioBg
+        ? ((fgLight / fgCount > 0.35 || meanLum > 0.70) ? 0.90 : 0.15)
+        : (lightPixels / totalPixels);
+      const isDark = hasStudioBg
+        ? ((fgDark / fgCount > 0.35 || meanLum < 0.30) ? 0.90 : 0.15)
+        : (darkPixels / totalPixels);
+      const isEarth = hasStudioBg
+        ? ((fgEarth / fgCount > 0.25) ? 0.85 : 0.15)
+        : (earthPixels / totalPixels);
+      const isVivid = hasStudioBg
+        ? ((fgVivid / fgCount > 0.25) ? 0.85 : 0.15)
+        : (vividPixels / totalPixels);
       const verticalBalance = topLum / Math.max(topLum + bottomLum, 1);
       const centerFocus = centerLum / (totalPixels / 4);
       const homogeneity = Math.max(0, 1 - contrast);

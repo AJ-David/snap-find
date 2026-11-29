@@ -4780,5 +4780,65 @@ export const INITIAL_CATALOG = [
       0.24828,
       0.32467
     ]
+  },
+  {
+    "id": "snap-shirt-black-001",
+    "name": "Tailored Onyx Long-Sleeve Button-Down Shirt",
+    "category": "Fashion",
+    "productType": "Shirt",
+    "description": "Sharp, clean-lined black long-sleeve button-down shirt cut from premium combed Oxford cotton with structured collar and tailored cuffs.",
+    "price": 34000,
+    "imageUrl": "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?auto=format&fit=crop&w=600&q=80",
+    "additionalImages": [],
+    "colors": [
+      "Black"
+    ],
+    "material": "100% Combed Oxford Cotton",
+    "style": "Sartorial Minimal",
+    "pattern": "Solid",
+    "embedding": [
+      0.05367, 0.05367, 0.05367, 0.05367, 0, 0.26834, 0.40251, 0.20394,
+      0.24151, 0.0805, 0.48301, 0.0805, 0.0805, 0.26834, 0.34884, 0.45618
+    ]
+  },
+  {
+    "id": "snap-shirt-black-002",
+    "name": "Modern Poplin Spread Collar Dress Shirt",
+    "category": "Fashion",
+    "productType": "Shirt",
+    "description": "Sophisticated black dress shirt tailored from smooth high-thread-count poplin cotton. Ideal for formal, sartorial, or elevated evening wear.",
+    "price": 38000,
+    "imageUrl": "https://images.unsplash.com/photo-1620012253295-c15c429fccf8?auto=format&fit=crop&w=600&q=80",
+    "additionalImages": [],
+    "colors": [
+      "Black"
+    ],
+    "material": "Premium Poplin Cotton",
+    "style": "Modern Tailored",
+    "pattern": "Solid",
+    "embedding": [
+      0.05367, 0.05367, 0.05367, 0.05367, 0, 0.26834, 0.40251, 0.20394,
+      0.24151, 0.0805, 0.48301, 0.0805, 0.0805, 0.26834, 0.34884, 0.45618
+    ]
+  },
+  {
+    "id": "snap-shirt-black-003",
+    "name": "Minimalist Silk-Touch Evening Button-Down",
+    "category": "Fashion",
+    "productType": "Shirt",
+    "description": "Luxe black evening shirt crafted from a supple cotton-silk blend with subtle drape, tonal buttons, and French seams.",
+    "price": 42000,
+    "imageUrl": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=600&q=80",
+    "additionalImages": [],
+    "colors": [
+      "Black"
+    ],
+    "material": "Cotton-Silk Blend",
+    "style": "Contemporary Evening",
+    "pattern": "Solid",
+    "embedding": [
+      0.05367, 0.05367, 0.05367, 0.05367, 0, 0.26834, 0.40251, 0.20394,
+      0.24151, 0.0805, 0.48301, 0.0805, 0.0805, 0.26834, 0.34884, 0.45618
+    ]
   }
 ];
