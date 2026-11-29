@@ -7,6 +7,7 @@ import { formatNaira, formatPercent } from '../js/utils/formatters.js';
 import { HybridMatchingEngine } from '../js/services/search-service.js';
 import { computeProductFeatureVector, normalizeVector } from '../js/services/visual-feature-extractor.js';
 import { INITIAL_CATALOG } from '../js/data/catalog.js';
+import { isShirtProduct, detectProductGroup, PRODUCT_GROUPS } from '../js/utils/taxonomy.js';
 
 let passed = 0;
 let total = 0;
@@ -159,6 +160,60 @@ it('Query: Solid Oak Lounge Chair must rank Furniture at top', () => {
   assert(ranked[0].matchScore >= 85);
 });
 
+it('Query: Shirt must return ONLY shirts (100% of returned products must be shirts)', () => {
+  const shirtQuery = {
+    category: 'Fashion',
+    productType: 'Shirt',
+    colors: ['White'],
+    style: 'Sartorial Minimal',
+    material: 'Cotton',
+    pattern: 'Solid'
+  };
+  const queryEmbedding = computeProductFeatureVector(shirtQuery);
+
+  const ranked = engine.rankProducts({
+    queryEmbedding,
+    detectedAttributes: shirtQuery,
+    catalog: INITIAL_CATALOG
+  });
+
+  assert(ranked.length > 0, 'Must return matching shirts');
+  for (const item of ranked) {
+    assert(
+      isShirtProduct(item),
+      `Non-shirt product appeared in results: ${item.name} (${item.productType}, ${item.category})`
+    );
+  }
+  // Top product should be a white shirt
+  assert(ranked[0].colors.includes('White') || ranked[0].colors.includes('Off-White'));
+  assert(ranked[0].matchScore >= 90, `Top match should be >= 90%, got ${ranked[0].matchScore}%`);
+});
+
+it('Query: T-Shirt must return ONLY shirts and tops', () => {
+  const teeQuery = {
+    category: 'Fashion',
+    productType: 'T-Shirt',
+    colors: ['Black'],
+    style: 'Urban Minimal',
+    material: 'Heavy Cotton',
+    pattern: 'Solid'
+  };
+  const queryEmbedding = computeProductFeatureVector(teeQuery);
+
+  const ranked = engine.rankProducts({
+    queryEmbedding,
+    detectedAttributes: teeQuery,
+    catalog: INITIAL_CATALOG
+  });
+
+  assert(ranked.length > 0, 'Must return matching shirts/tees');
+  for (const item of ranked) {
+    assert(isShirtProduct(item), `Non-shirt product appeared: ${item.name}`);
+  }
+  assert(ranked[0].colors.includes('Black') || ranked[0].colors.includes('Charcoal'));
+  assert(ranked[0].matchScore >= 90);
+});
+
 it('Cross-category mismatch penalty must keep unrelated categories from dominating', () => {
   const shoeQuery = {
     category: 'Footwear',
@@ -167,15 +222,26 @@ it('Cross-category mismatch penalty must keep unrelated categories from dominati
   };
   const queryEmbedding = computeProductFeatureVector(shoeQuery);
 
-  const ranked = engine.rankProducts({
+  // 1. With strict scoping enabled (default for visual search), furniture is completely excluded
+  const strictRanked = engine.rankProducts({
     queryEmbedding,
     detectedAttributes: shoeQuery,
-    catalog: INITIAL_CATALOG
+    catalog: INITIAL_CATALOG,
+    enforceStrictGrouping: true
   });
+  const strictFurniture = strictRanked.filter(p => p.category === 'Furniture');
+  assert.strictEqual(strictFurniture.length, 0, 'No furniture items should appear in strict footwear search');
 
-  // Furniture items should be capped low
-  const furnitureItems = ranked.filter(p => p.category === 'Furniture');
-  assert(furnitureItems[0].matchScore < 60, `Cross-category furniture item scored too high: ${furnitureItems[0].matchScore}`);
+  // 2. With strict scoping disabled, furniture score is capped low
+  const unScopedRanked = engine.rankProducts({
+    queryEmbedding,
+    detectedAttributes: shoeQuery,
+    catalog: INITIAL_CATALOG,
+    enforceStrictGrouping: false
+  });
+  const furnitureItems = unScopedRanked.filter(p => p.category === 'Furniture');
+  assert(furnitureItems.length > 0);
+  assert(furnitureItems[0].matchScore < 50, `Cross-category furniture item scored too high: ${furnitureItems[0].matchScore}`);
 });
 
 console.log(`\nResults: ${passed} / ${total} tests passed.`);

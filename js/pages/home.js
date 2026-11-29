@@ -124,6 +124,7 @@ function initHomePage() {
 
   let activeDataUrl = null;
   let activeAttributes = null;
+  let activeQueryName = '';
 
   // Initialize Components
   const uploadZone = new UploadZone({
@@ -133,6 +134,7 @@ function initHomePage() {
     onImageSelected: (file, dataUrl) => {
       activeDataUrl = dataUrl;
       activeAttributes = null;
+      activeQueryName = file?.name ? file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ') : '';
       uploadZone.hide();
       imagePreview.show(dataUrl);
       showToast('Image loaded! Click "Search Visually" to discover matches.', 'success');
@@ -151,10 +153,11 @@ function initHomePage() {
     onClear: () => {
       activeDataUrl = null;
       activeAttributes = null;
+      activeQueryName = '';
       uploadZone.show();
     },
     onSearch: (dataUrl) => {
-      executeVisualSearch(dataUrl, activeAttributes);
+      executeVisualSearch(dataUrl, activeAttributes, activeQueryName);
     }
   });
 

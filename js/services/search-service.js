@@ -1,10 +1,16 @@
 /**
  * SnapFind — Upgraded Hybrid Visual Matching Engine
- * Implements Section 9 specification with unified visual vector space and deep attribute alignment:
+ * Implements Section 9 specification with unified visual vector space, semantic product scoping,
+ * and deep attribute alignment:
  * Final Score = (Attribute Score × 0.40) + (Visual Similarity Score × 0.60)
  */
 import { extractImageVisualFeatures } from './visual-feature-extractor.js';
 import { geminiService } from './gemini-service.js';
+import {
+  detectProductGroup,
+  PRODUCT_GROUPS,
+  GROUP_DISPLAY_NAMES
+} from '../utils/taxonomy.js';
 
 export class HybridMatchingEngine {
   constructor(weights = {
@@ -48,7 +54,7 @@ export class HybridMatchingEngine {
 
   /**
    * Compares detected attributes with a catalog product
-   * Category: 30%, Color: 25%, Style: 20%, Material: 15%, Pattern: 10%
+   * Category/Group: 30%, Color: 25%, Style: 20%, Material: 15%, Pattern: 10%
    * @param {Object} detected
    * @param {Object} product
    * @returns {{ score: number, breakdown: Object }}
@@ -61,9 +67,18 @@ export class HybridMatchingEngine {
       };
     }
 
-    // 1. Category Score (30%)
+    // 1. Category & Product Type Group Score (30%)
     let catScore = 0;
-    if (detected.category && product.category) {
+    const queryGroup = detectProductGroup(detected.productType, detected.category, detected.visualDescription);
+    const prodGroup = detectProductGroup(product.productType, product.category, product.name);
+
+    if (queryGroup !== PRODUCT_GROUPS.OTHER && prodGroup !== PRODUCT_GROUPS.OTHER) {
+      if (queryGroup === prodGroup) {
+        catScore = 100;
+      } else {
+        catScore = 0; // Cross-group mismatch (e.g. shirt vs shoes or pants)
+      }
+    } else if (detected.category && product.category) {
       const dCat = detected.category.toLowerCase().trim();
       const pCat = product.category.toLowerCase().trim();
       if (dCat === pCat) {
@@ -76,15 +91,8 @@ export class HybridMatchingEngine {
         (dCat.includes('beauty') && pCat.includes('beauty'))
       ) {
         catScore = 95;
-      } else if (
-        (dCat.includes('shoe') && pCat.includes('footwear')) ||
-        (dCat.includes('clothing') && pCat.includes('fashion')) ||
-        (dCat.includes('apparel') && pCat.includes('fashion')) ||
-        (dCat.includes('accessory') && pCat.includes('accessories'))
-      ) {
-        catScore = 90;
       } else {
-        catScore = 15; // Category mismatch penalty
+        catScore = 10; // Category mismatch penalty
       }
     } else {
       catScore = 50;
@@ -105,13 +113,14 @@ export class HybridMatchingEngine {
             matches += 1.0;
             break;
           } else if (
-            (dStr.includes('white') && pStr.includes('beige')) ||
-            (dStr.includes('black') && pStr.includes('charcoal')) ||
-            (dStr.includes('brown') && pStr.includes('tan')) ||
-            (dStr.includes('grey') && pStr.includes('silver')) ||
-            (dStr.includes('gold') && pStr.includes('brass'))
+            (dStr.includes('white') && (pStr.includes('off-white') || pStr.includes('cream') || pStr.includes('beige'))) ||
+            (dStr.includes('black') && (pStr.includes('charcoal') || pStr.includes('slate'))) ||
+            (dStr.includes('brown') && (pStr.includes('tan') || pStr.includes('camel') || pStr.includes('earthy'))) ||
+            (dStr.includes('blue') && (pStr.includes('sky blue') || pStr.includes('navy') || pStr.includes('indigo'))) ||
+            (dStr.includes('grey') && (pStr.includes('silver') || pStr.includes('heather'))) ||
+            (dStr.includes('green') && (pStr.includes('olive') || pStr.includes('sage') || pStr.includes('forest')))
           ) {
-            matches += 0.75;
+            matches += 0.80;
             break;
           }
         }
@@ -134,7 +143,8 @@ export class HybridMatchingEngine {
       } else if (
         (dStyle.includes('minimal') && pStyle.includes('clean')) ||
         (dStyle.includes('retro') && pStyle.includes('vintage')) ||
-        (dStyle.includes('sport') && pStyle.includes('athletic'))
+        (dStyle.includes('sport') && pStyle.includes('athletic')) ||
+        (dStyle.includes('sartorial') && pStyle.includes('classic'))
       ) {
         styleScore = 80;
       } else {
@@ -152,8 +162,8 @@ export class HybridMatchingEngine {
       } else if (dMat.split(' ').some(w => pMat.includes(w) && w.length > 3)) {
         matScore = 85;
       } else if (
+        (dMat.includes('cotton') && (pMat.includes('linen') || pMat.includes('poplin') || pMat.includes('oxford'))) ||
         (dMat.includes('leather') && pMat.includes('suede')) ||
-        (dMat.includes('cotton') && pMat.includes('linen')) ||
         (dMat.includes('metal') && pMat.includes('aluminum')) ||
         (dMat.includes('wood') && pMat.includes('oak')) ||
         (dMat.includes('glass') && pMat.includes('ceramic'))
@@ -203,11 +213,18 @@ export class HybridMatchingEngine {
   generateMatchExplanation(breakdown, visualScore, product, detected) {
     const reasons = [];
 
-    if (breakdown.category >= 85) {
+    const queryGroup = detectProductGroup(detected?.productType, detected?.category, detected?.visualDescription);
+    const prodGroup = detectProductGroup(product.productType, product.category, product.name);
+
+    if (queryGroup === prodGroup && queryGroup !== PRODUCT_GROUPS.OTHER) {
+      const groupTitle = GROUP_DISPLAY_NAMES[queryGroup] || product.productType;
+      reasons.push(`Exact ${groupTitle} match`);
+    } else if (breakdown.category >= 85) {
       reasons.push(`Exact ${product.category} category match`);
     }
+
     if (breakdown.color >= 75 && product.colors?.length) {
-      reasons.push(`Complementary ${product.colors.join(' & ')} palette`);
+      reasons.push(`Harmonious ${product.colors.join(' & ')} palette`);
     }
     if (visualScore >= 80) {
       reasons.push('High visual contour & silhouette similarity');
@@ -225,15 +242,51 @@ export class HybridMatchingEngine {
   }
 
   /**
-   * Ranks catalog products against search query
+   * Ranks catalog products against search query with strict semantic scoping.
+   * If the search image is a shirt, candidate items are strictly scoped to shirts.
+   * @param {Object} options
+   * @param {number[]} options.queryEmbedding
+   * @param {Object} options.detectedAttributes
+   * @param {Array} options.catalog
+   * @param {boolean} options.enforceStrictGrouping
+   * @returns {Array}
    */
-  rankProducts({ queryEmbedding, detectedAttributes, catalog }) {
+  rankProducts({ queryEmbedding, detectedAttributes, catalog, enforceStrictGrouping = true }) {
     if (!catalog || !Array.isArray(catalog)) return [];
 
-    return catalog.map(product => {
+    let candidateCatalog = catalog;
+
+    // Strict semantic grouping enforcement:
+    // If the uploaded image is a shirt, ONLY shirts are evaluated and returned.
+    if (enforceStrictGrouping && detectedAttributes) {
+      const detectedGroup = detectProductGroup(
+        detectedAttributes.productType,
+        detectedAttributes.category,
+        detectedAttributes.visualDescription
+      );
+
+      if (detectedGroup && detectedGroup !== PRODUCT_GROUPS.OTHER) {
+        const strictlyScoped = catalog.filter(p => {
+          const pGroup = detectProductGroup(p.productType, p.category, p.name);
+          return pGroup === detectedGroup;
+        });
+
+        if (strictlyScoped.length > 0) {
+          candidateCatalog = strictlyScoped;
+        } else if (detectedAttributes.category) {
+          const catScoped = catalog.filter(p => p.category.toLowerCase() === detectedAttributes.category.toLowerCase());
+          if (catScoped.length > 0) candidateCatalog = catScoped;
+        }
+      } else if (detectedAttributes.category) {
+        const catScoped = catalog.filter(p => p.category.toLowerCase() === detectedAttributes.category.toLowerCase());
+        if (catScoped.length > 0) candidateCatalog = catScoped;
+      }
+    }
+
+    return candidateCatalog.map(product => {
       // 1. Visual Similarity Score (0..100)
       const rawCosine = this.cosineSimilarity(queryEmbedding, product.embedding);
-      // Map cosine (0.35..1.0) into intuitive 35..99 score
+      // Map cosine into intuitive 35..99 score
       const visualScore = Math.min(99, Math.max(30, Math.round(rawCosine * 100)));
 
       // 2. Attribute Score (0..100)
@@ -246,9 +299,9 @@ export class HybridMatchingEngine {
         (visualScore * this.weights.visualRatio)
       );
 
-      // Category divergence protection: if detected category is known and product is in completely different domain
+      // Category divergence protection
       if (detectedAttributes?.category && attributeBreakdown.category < 25) {
-        finalScore = Math.min(finalScore, 48); // cap cross-category items so same-category items dominate
+        finalScore = Math.min(finalScore, 40);
       }
 
       finalScore = Math.min(99, Math.max(25, finalScore));
@@ -287,3 +340,4 @@ export const hybridMatcher = new HybridMatchingEngine();
 export async function extractClientVisualEmbedding(dataUrl) {
   return await extractImageVisualFeatures(dataUrl);
 }
+

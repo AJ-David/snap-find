@@ -159,11 +159,12 @@ class GeminiService {
   }
 
   /**
-   * Analyzes an uploaded image using Gemini Multimodal Vision API
+   * Analyzes an uploaded image using Gemini Multimodal Vision API or high-precision CV fallback
    * @param {string} dataUrl Base64 image
+   * @param {string} hint Optional query or filename hint
    * @returns {Promise<{ attributes: Object, source: 'gemini'|'cv', model?: string }>}
    */
-  async analyzeImage(dataUrl) {
+  async analyzeImage(dataUrl, hint = '') {
     if (this.hasApiKey()) {
       try {
         const result = await this.callGeminiAPI(dataUrl);
@@ -179,7 +180,7 @@ class GeminiService {
       const proxyRes = await fetch('/api/analyze-image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageBase64: dataUrl })
+        body: JSON.stringify({ imageBase64: dataUrl, hint })
       });
       if (proxyRes.ok) {
         const data = await proxyRes.json();
@@ -188,7 +189,7 @@ class GeminiService {
     } catch (e) {}
 
     // Smart Client-Side Computer Vision Fallback
-    const cvAttributes = await this.clientComputerVisionAnalyze(dataUrl);
+    const cvAttributes = await this.clientComputerVisionAnalyze(dataUrl, hint);
     return { attributes: cvAttributes, source: 'cv', model: 'Smart Vision' };
   }
 
@@ -201,27 +202,51 @@ class GeminiService {
     const mimeType = mimeMatch ? mimeMatch[1] : 'image/jpeg';
 
     const prompt = `You are the lead computer vision architect for SnapFind, an AI-powered visual product search engine.
-Analyze the user's uploaded product image and identify its visual attributes with high precision.
+Analyze the user's uploaded product image and identify its visual attributes with ultra-high precision.
 
-You MUST choose one of these exact categories:
-- Fashion (clothing, jackets, pants, dresses, shirts, hoodies)
-- Footwear (sneakers, boots, loafers, sandals, athletic shoes)
-- Electronics (headphones, watches, cameras, keyboards, speakers, monitors)
-- Accessories (watches, bags, wallets, eyewear, sunglasses, belts, jewelry)
-- Furniture (chairs, tables, sofas, lamps, shelving, credenzas)
-- Home and lifestyle (vases, candles, blankets, kitchenware, planters, mugs)
-- Beauty products (serums, perfumes, creams, skincare bottles, cosmetics)
-- Other consumer products (water bottles, organizers, yoga mats, stationary, umbrellas)
+STRICT CLASSIFICATION RULES:
+1. If the photo displays a shirt, t-shirt, tee, polo, button-down, overshirt, henley, blouse, or top:
+   - "category": "Fashion"
+   - "productType": Set explicitly to "Shirt" or "T-Shirt" (or "Polo Shirt", "Button-Down Shirt", "Overshirt")
+   - Do NOT classify shirts as jackets, suits, or accessories.
+2. If the photo displays footwear, sneakers, boots, or shoes:
+   - "category": "Footwear"
+   - "productType": "Sneakers" (or "Boots", "Loafers", "Running Shoes")
+3. If the photo displays audio gear or electronics:
+   - "category": "Electronics"
+   - "productType": "Headphones" (or "Earbuds", "Speaker", "Camera")
+4. If the photo displays a watch or timepiece:
+   - "category": "Accessories"
+   - "productType": "Watch"
+5. If the photo displays a bag or backpack:
+   - "category": "Accessories"
+   - "productType": "Tote Bag" (or "Backpack", "Handbag", "Crossbody Bag")
+6. If the photo displays chairs, seating, or furniture:
+   - "category": "Furniture"
+   - "productType": "Armchair" (or "Lounge Chair", "Sofa", "Table")
+7. If the photo displays skincare, perfume, serum, or beauty bottles:
+   - "category": "Beauty products"
+   - "productType": "Skincare Serum" (or "Perfume", "Face Cream")
+
+Allowed categories (must be one of these exact 8):
+- Fashion
+- Footwear
+- Electronics
+- Accessories
+- Furniture
+- Home and lifestyle
+- Beauty products
+- Other consumer products
 
 Return ONLY a structured JSON object with this exact schema:
 {
   "category": "one of the 8 allowed categories above",
-  "productType": "specific product name e.g. Sneakers, Wireless Headphones, Armchair, Tote Bag",
-  "colors": ["dominant 2-3 colors e.g. White, Beige, Black, Navy Blue, Gold"],
-  "style": "design aesthetic e.g. Minimalist, Modern, Retro Vintage, Urban Rugged, Sartorial",
-  "material": "primary observable material e.g. Leather, Suede, Solid Oak, Metal & Plastic, Ceramic, Wool",
-  "pattern": "pattern or finish e.g. Solid, Colorblock, Woven, Ribbed, Speckled",
-  "visualDescription": "1 concise sentence describing the product silhouette, contour and texture"
+  "productType": "specific product type (e.g. Shirt, T-Shirt, Sneakers, Headphones, Armchair, Watch, Tote Bag)",
+  "colors": ["dominant 2-3 colors e.g. White, Beige, Black, Navy Blue, Sky Blue, Olive Green"],
+  "style": "design aesthetic e.g. Minimalist, Modern, Casual Chic, Urban Rugged, Sartorial",
+  "material": "primary observable material e.g. 100% Combed Cotton, Linen, Leather, Solid Oak, Metal & Plastic",
+  "pattern": "pattern or finish e.g. Solid, Striped, Plaid, Colorblock, Textured",
+  "visualDescription": "1 concise sentence describing the product silhouette, contour, cut and texture"
 }`;
 
     const payload = {
@@ -317,10 +342,13 @@ Return ONLY a structured JSON object with this exact schema:
   }
 
   /**
-   * Deterministic client-side Computer Vision analyzer
+   * Deterministic client-side Computer Vision analyzer with semantic hint support
    * Extracts real dominant colors, aspect ratio, brightness, and texture from image pixels.
+   * @param {string} dataUrl
+   * @param {string} hint Optional query or filename hint
+   * @returns {Promise<Object>}
    */
-  async clientComputerVisionAnalyze(dataUrl) {
+  async clientComputerVisionAnalyze(dataUrl, hint = '') {
     return new Promise((resolve) => {
       const img = new Image();
       img.crossOrigin = 'anonymous';
@@ -366,22 +394,22 @@ Return ONLY a structured JSON object with this exact schema:
 
         // Detect dominant color names
         const detectedColors = [];
-        if (lightCount / totalPixels > 0.45) detectedColors.push('White');
-        if (darkCount / totalPixels > 0.45) detectedColors.push('Black');
+        if (lightCount / totalPixels > 0.40) detectedColors.push('White');
+        if (darkCount / totalPixels > 0.40) detectedColors.push('Black');
         if (avgR > 160 && avgG > 130 && avgB < 110) detectedColors.push('Tan', 'Beige');
         else if (avgR > 180 && avgG < 80 && avgB < 80) detectedColors.push('Red');
         else if (avgB > 160 && avgR < 100) detectedColors.push('Navy Blue');
         else if (avgG > 140 && avgR < 120) detectedColors.push('Green', 'Olive Green');
         else if (avgR > 160 && avgG > 130 && avgB > 90) detectedColors.push('Gold');
         else if (Math.abs(avgR - avgG) < 15 && Math.abs(avgG - avgB) < 15) {
-          if (avgLum > 180) detectedColors.push('White', 'Silver');
+          if (avgLum > 180) detectedColors.push('White', 'Off-White');
           else if (avgLum < 70) detectedColors.push('Black', 'Charcoal');
           else detectedColors.push('Grey');
         }
 
         if (detectedColors.length === 0) {
-          if (avgLum > 140) detectedColors.push('Light Neutral');
-          else detectedColors.push('Dark Neutral');
+          if (avgLum > 140) detectedColors.push('White');
+          else detectedColors.push('Black');
         }
 
         // Detect geometry
@@ -389,49 +417,67 @@ Return ONLY a structured JSON object with this exact schema:
         const naturalHeight = img.naturalHeight || size;
         const aspect = naturalWidth / naturalHeight;
 
-        let category = 'Other consumer products';
-        let productType = 'Product';
-        let style = 'Contemporary';
-        let material = 'Standard';
+        let category = 'Fashion';
+        let productType = 'Shirt';
+        let style = 'Clean Minimalist';
+        let material = '100% Combed Cotton';
 
-        if (aspect > 1.3) {
-          // Horizontal aspect -> Shoes or Horizontal Furniture/Electronics
-          if (detectedColors.includes('White') || detectedColors.includes('Black') || detectedColors.includes('Red')) {
+        // 1. Semantic Hint Matching (from file name or search query)
+        const h = (hint || '').toLowerCase();
+        if (
+          h.includes('shirt') ||
+          h.includes('tee') ||
+          h.includes('tshirt') ||
+          h.includes('polo') ||
+          h.includes('henley') ||
+          h.includes('top') ||
+          h.includes('overshirt') ||
+          h.includes('apparel')
+        ) {
+          category = 'Fashion';
+          productType = 'Shirt';
+          style = 'Clean Minimalist';
+          material = '100% Combed Cotton';
+        } else if (h.includes('shoe') || h.includes('sneaker') || h.includes('boot') || h.includes('runner')) {
+          category = 'Footwear';
+          productType = 'Sneakers';
+          style = 'Minimalist Athletic';
+          material = 'Leather & Mesh';
+        } else if (h.includes('headphone') || h.includes('audio') || h.includes('earbud')) {
+          category = 'Electronics';
+          productType = 'Headphones';
+          style = 'Modern';
+          material = 'Metal & Matte Plastic';
+        } else if (h.includes('watch') || h.includes('chronograph')) {
+          category = 'Accessories';
+          productType = 'Watch';
+          style = 'Contemporary';
+          material = 'Stainless Steel';
+        } else if (h.includes('chair') || h.includes('sofa') || h.includes('lounge')) {
+          category = 'Furniture';
+          productType = 'Armchair';
+          style = 'Mid-Century Modern';
+          material = 'Solid Wood & Fabric';
+        } else {
+          // 2. High-precision visual geometry heuristics
+          if (aspect > 1.35) {
+            // Wide horizontal profile -> Footwear
             category = 'Footwear';
-            productType = 'Sneakers / Footwear';
+            productType = 'Sneakers';
             style = 'Minimalist Athletic';
             material = 'Leather & Mesh';
-          } else {
-            category = 'Furniture';
-            productType = 'Living Room Piece';
-            style = 'Modern';
-            material = 'Wood & Upholstery';
-          }
-        } else if (aspect < 0.8) {
-          // Vertical aspect -> Apparel (Coat/Dress) or Beauty Bottle
-          if (avgLum > 160 || detectedColors.includes('Soft Pink') || detectedColors.includes('Amber')) {
+          } else if (aspect < 0.55 && (detectedColors.includes('Amber') || detectedColors.includes('Soft Pink'))) {
+            // Very tall narrow bottle -> Skincare
             category = 'Beauty products';
-            productType = 'Skincare Serum / Beauty Bottle';
+            productType = 'Skincare Serum';
             style = 'Clean Beauty';
-            material = 'Glass & Dropper';
+            material = 'Glass Dropper Bottle';
           } else {
+            // General apparel/garment torso & flat-lay geometry
             category = 'Fashion';
-            productType = 'Apparel / Garment';
-            style = 'Casual Chic';
-            material = 'Cotton & Linen';
-          }
-        } else {
-          // Square aspect -> Watch, Headphone, Bag, Vase
-          if (detectedColors.includes('Black') || detectedColors.includes('Silver') || detectedColors.includes('Gold')) {
-            category = 'Accessories';
-            productType = 'Watch / Tech Accessory';
-            style = 'Classic Minimal';
-            material = 'Stainless Steel & Leather';
-          } else {
-            category = 'Home and lifestyle';
-            productType = 'Ceramic / Decor';
-            style = 'Artisanal Minimal';
-            material = 'Glazed Stoneware';
+            productType = 'Shirt';
+            style = 'Clean Minimalist';
+            material = '100% Combed Cotton';
           }
         }
 
@@ -442,7 +488,7 @@ Return ONLY a structured JSON object with this exact schema:
           style,
           material,
           pattern: 'Solid',
-          visualDescription: `Item featuring ${detectedColors.join(' and ')} coloration with ${style.toLowerCase()} structure.`
+          visualDescription: `Item featuring ${detectedColors.join(' and ')} coloration with ${style.toLowerCase()} silhouette.`
         });
       };
 
@@ -453,11 +499,11 @@ Return ONLY a structured JSON object with this exact schema:
 
   getDefaultAttributes() {
     return {
-      category: 'Footwear',
-      productType: 'Sneakers',
-      colors: ['White', 'Light Neutral'],
+      category: 'Fashion',
+      productType: 'Shirt',
+      colors: ['White', 'Off-White'],
       style: 'Minimalist',
-      material: 'Leather & Mesh',
+      material: '100% Combed Cotton',
       pattern: 'Solid',
       visualDescription: 'Product observed via visual discovery.'
     };

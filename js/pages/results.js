@@ -12,6 +12,11 @@ import { hybridMatcher, extractClientVisualEmbedding } from '../services/search-
 import { geminiService } from '../services/gemini-service.js';
 import { initAIKeyModal } from '../components/ai-key-modal.js';
 import { Storage } from '../utils/storage.js';
+import {
+  detectProductGroup,
+  PRODUCT_GROUPS,
+  GROUP_DISPLAY_NAMES
+} from '../utils/taxonomy.js';
 
 class ResultsPageController {
   constructor() {
@@ -124,7 +129,7 @@ class ResultsPageController {
     let aiSource = 'gemini';
 
     if (!attributes) {
-      const aiResult = await geminiService.analyzeImage(imageUrl);
+      const aiResult = await geminiService.analyzeImage(imageUrl, queryName);
       attributes = aiResult.attributes;
       aiSource = aiResult.source;
 
@@ -139,15 +144,23 @@ class ResultsPageController {
     // Render detected attribute tags
     this.renderAITags(attributes, aiSource);
 
-    // 3. Hybrid Visual Matching Engine
+    // 3. Hybrid Visual Matching Engine with strict semantic scoping
     this.allRankedProducts = hybridMatcher.rankProducts({
       queryEmbedding,
       detectedAttributes: attributes,
-      catalog
+      catalog,
+      enforceStrictGrouping: true
     });
 
+    const detectedGroup = detectProductGroup(attributes?.productType, attributes?.category, attributes?.visualDescription);
+    const groupName = GROUP_DISPLAY_NAMES[detectedGroup] || attributes?.productType || 'products';
+
+    if (detectedGroup === PRODUCT_GROUPS.SHIRT && !queryName) {
+      this.searchTitle.textContent = 'AI Visual Search — Shirts & Tops';
+    }
+
     this.filteredProducts = [...this.allRankedProducts];
-    this.searchSubtitle.textContent = `Found ${this.allRankedProducts.length} visually matched products ranked by AI similarity score`;
+    this.searchSubtitle.textContent = `Found ${this.allRankedProducts.length} visually matched ${groupName.toLowerCase()} ranked by AI similarity score`;
 
     this.applySortAndRender();
   }
