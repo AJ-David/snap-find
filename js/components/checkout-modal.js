@@ -66,7 +66,6 @@ export class CheckoutModal {
     this.backdrop = document.createElement('div');
     this.backdrop.className = 'modal-backdrop checkout-modal-backdrop';
     this.backdrop.id = 'checkout-modal-backdrop';
-    this.backdrop.style.display = 'none';
 
     this.backdrop.innerHTML = `
       <div class="modal-dialog checkout-dialog" role="dialog" aria-modal="true" aria-labelledby="checkout-modal-title">
@@ -235,13 +234,13 @@ export class CheckoutModal {
     this.hideError();
     this.renderSummary();
 
-    this.backdrop.style.display = 'flex';
+    this.backdrop.classList.add('is-open');
     document.body.style.overflow = 'hidden';
     this.isOpen = true;
   }
 
   close() {
-    this.backdrop.style.display = 'none';
+    this.backdrop.classList.remove('is-open');
     document.body.style.overflow = '';
     this.isOpen = false;
   }
@@ -354,7 +353,7 @@ export class CheckoutModal {
 
     // Check stock for each item before initiating payment
     for (const item of this.items) {
-      const avail = productService.checkAvailability(item.id, item.quantity || 1);
+      const avail = productService.checkAvailabilitySync(item.id, item.quantity || 1);
       if (!avail.available) {
         this.showError(`"${item.name}" only has ${avail.stock} unit(s) left in stock. Please adjust your quantity.`);
         return;

@@ -108,11 +108,11 @@ function showInfoModal(key) {
     </div>
   `;
 
-  modalBackdrop.style.display = 'flex';
+  modalBackdrop.classList.add('is-open');
   document.body.style.overflow = 'hidden';
 
   const closeFn = () => {
-    modalBackdrop.style.display = 'none';
+    modalBackdrop.classList.remove('is-open');
     document.body.style.overflow = '';
   };
 
