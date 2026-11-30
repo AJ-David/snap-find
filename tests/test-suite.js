@@ -13,7 +13,7 @@ import { recommendationService } from '../js/services/recommendation-service.js'
 import { memoryService } from '../js/services/memory-service.js';
 import { Storage } from '../js/utils/storage.js';
 import { productService } from '../js/services/product-service.js';
-import { validateCustomerInfo, prepareOrderItems, generateOrderId } from '../functions/src/orders.js';
+import { validateCustomerInfo, prepareOrderItems, generateOrderId, createOrder, verifyPayment, getOrder } from '../functions/src/orders.js';
 
 let passed = 0;
 let total = 0;
@@ -556,6 +556,45 @@ it('server-side price calculation must resist client price tampering and calcula
 it('generateOrderId must produce standardized unique order identifiers', () => {
   const orderId = generateOrderId();
   assert(/^ORD_\d{8}_[A-Z0-9]{6}$/.test(orderId), `Order ID "${orderId}" must match ORD_YYYYMMDD_XXXXXX format`);
+});
+
+it('createOrder must create pending order, initialize payment session, and support verification', async () => {
+  const customer = {
+    fullName: 'David Alaba',
+    email: 'david.alaba@example.com',
+    phone: '+2348012345678',
+    address: '10 Marina Boulevard',
+    city: 'Lagos Island',
+    state: 'Lagos'
+  };
+
+  const item = INITIAL_CATALOG[0];
+  const orderResult = await createOrder({
+    items: [{ id: item.id, quantity: 1 }],
+    customer,
+    origin: 'http://localhost:3000'
+  });
+
+  assert(orderResult.success, 'createOrder must return success: true');
+  assert(orderResult.orderId, 'Must return orderId');
+  assert(orderResult.paymentReference, 'Must return paymentReference');
+  assert(orderResult.authorizationUrl, 'Must return authorizationUrl');
+
+  // Verify getOrder retrieves the pending order
+  const fetched = await getOrder(orderResult.orderId, customer.email);
+  assert(fetched !== null, 'getOrder must find newly created order');
+  assert.strictEqual(fetched.status, 'pending_payment');
+  assert.strictEqual(fetched.customer.email, customer.email);
+
+  // Verify payment transition
+  const verifyResult = await verifyPayment({
+    orderId: orderResult.orderId,
+    reference: orderResult.paymentReference
+  });
+
+  assert(verifyResult.success, 'verifyPayment must return success: true');
+  assert.strictEqual(verifyResult.order.status, 'paid');
+  assert.strictEqual(verifyResult.order.orderStage, 'processing');
 });
 
 async function runAllTests() {

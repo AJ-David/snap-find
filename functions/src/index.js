@@ -19,8 +19,12 @@ import {
   updateStock
 } from './orders.js';
 
+const projectId = process.env.GCLOUD_PROJECT || process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || 'snapfind-3d3b3';
+
 if (!admin.apps.length) {
-  admin.initializeApp();
+  admin.initializeApp({
+    projectId
+  });
 }
 
 const app = express();
