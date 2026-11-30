@@ -178,10 +178,7 @@ export function renderFooter() {
           </div>
         </div>
 
-        <div class="footer-bottom">
-          <div>
-            © ${currentYear} SnapFind Inc. Built with Google Gemini & Firebase. All rights reserved.
-          </div>
+        <div class="footer-bottom" style="justify-content: center;">
           <div class="footer-bottom-links">
             <span>Nigeria (₦ NGN)</span>
             <span>•</span>

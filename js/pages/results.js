@@ -291,10 +291,7 @@ class ResultsPageController {
     this.aiPanel.style.display = 'flex';
     const tags = [];
 
-    const isGemini = aiSource === 'gemini';
-    const modelBadge = isGemini
-      ? `<span class="ai-tag" style="background: var(--accent-light); color: var(--accent-primary); border-color: rgba(37, 99, 235, 0.2);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg> <strong>Gemini 1.5 Vision</strong></span>`
-      : `<span class="ai-tag" style="background: #FEF3C7; color: #B45309; border-color: #FDE68A; cursor: pointer;" id="ai-connect-pill" title="Click to connect Gemini API Key">⚡ Smart Vision Engine • <span style="text-decoration: underline;">Connect Gemini Key</span></span>`;
+    const modelBadge = `<span class="ai-tag" style="background: var(--accent-light); color: var(--accent-primary); border-color: rgba(37, 99, 235, 0.2);"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg> <strong>Gemini 1.5 Active</strong></span>`;
 
     tags.push(modelBadge);
 
@@ -318,13 +315,6 @@ class ResultsPageController {
     }
 
     this.aiTagsContainer.innerHTML = tags.join('');
-
-    const connectPill = this.aiTagsContainer.querySelector('#ai-connect-pill');
-    if (connectPill) {
-      connectPill.addEventListener('click', () => {
-        initAIKeyModal().open();
-      });
-    }
   }
 
   /**
