@@ -4,17 +4,12 @@
  */
 import { cartService } from '../services/cart-service.js';
 import { initCartDrawer } from './cart-drawer.js';
-import { initAIKeyModal } from './ai-key-modal.js';
-import { geminiService } from '../services/gemini-service.js';
 
 export function renderNavbar(activePage = 'home') {
   const mount = document.getElementById('navbar-mount');
   if (!mount) return;
 
   const cartDrawer = initCartDrawer();
-  const aiModal = initAIKeyModal();
-
-  const isGeminiConnected = geminiService.hasApiKey();
 
   mount.innerHTML = `
     <header class="site-header">
@@ -37,13 +32,8 @@ export function renderNavbar(activePage = 'home') {
           <li><a href="index.html#how-it-works" class="nav-link">How It Works</a></li>
         </ul>
 
-        <!-- Nav Actions (AI Settings, Cart, Mobile Toggle) -->
+        <!-- Nav Actions (Cart, Mobile Toggle) -->
         <div class="nav-actions">
-          <button type="button" class="btn btn-outline btn-sm ai-settings-btn" id="nav-ai-btn" aria-label="AI Engine Settings" title="Configure Gemini AI">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color: ${isGeminiConnected ? 'var(--success)' : 'var(--accent-primary)'};"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
-            <span style="font-size: 11px;">${isGeminiConnected ? 'Gemini 1.5 Active' : 'AI Settings'}</span>
-          </button>
-
           <button type="button" class="cart-toggle-btn" id="nav-cart-btn" aria-label="Open Cart">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/>
@@ -69,26 +59,10 @@ export function renderNavbar(activePage = 'home') {
           <li><a href="index.html" class="nav-link ${activePage === 'home' ? 'active' : ''}">Visual Search</a></li>
           <li><a href="results.html" class="nav-link ${activePage === 'explore' ? 'active' : ''}">Explore Catalog</a></li>
           <li><a href="index.html#how-it-works" class="nav-link" id="mobile-link-how">How It Works</a></li>
-          <li>
-            <button type="button" class="btn btn-outline btn-sm" id="mobile-ai-btn" style="width: 100%; justify-content: flex-start; gap: 8px;">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
-              <span>${isGeminiConnected ? 'Gemini 1.5 Connected' : 'Configure Gemini AI Key'}</span>
-            </button>
-          </li>
         </ul>
       </nav>
     </header>
   `;
-
-  // Bind AI Modal
-  const aiBtn = mount.querySelector('#nav-ai-btn');
-  if (aiBtn) aiBtn.addEventListener('click', () => aiModal.open());
-
-  const mobileAiBtn = mount.querySelector('#mobile-ai-btn');
-  if (mobileAiBtn) mobileAiBtn.addEventListener('click', () => {
-    mount.querySelector('#mobile-nav-menu').classList.remove('is-open');
-    aiModal.open();
-  });
 
   // Bind cart toggle
   const cartBtn = mount.querySelector('#nav-cart-btn');

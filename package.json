@@ -11,6 +11,7 @@
     "seed": "node scripts/seed-catalog.js"
   },
   "dependencies": {
+    "firebase": "^13.4.0",
     "lucide": "^0.475.0"
   },
   "devDependencies": {
