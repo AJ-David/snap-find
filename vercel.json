@@ -1,0 +1,14 @@
+{
+  "buildCommand": "vite build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/results",
+      "destination": "/results.html"
+    },
+    {
+      "source": "/product",
+      "destination": "/product.html"
+    }
+  ]
+}
