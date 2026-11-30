@@ -2,7 +2,12 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Product Catalog: Publicly readable by all shoppers, writeable only by backend / admin
+    // Orders collection: Publicly readable for order status confirmation & tracking;
+    // Write access is strictly restricted to Cloud Functions / Admin SDK to prevent payment tampering.
+    match /orders/{orderId} {
+      allow read: if true;
+      allow write: if false;
+    }
     match /products/{productId} {
       allow read: if true;
       allow write: if false; // Only Cloud Functions / Admin SDK can write

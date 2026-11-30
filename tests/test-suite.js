@@ -12,23 +12,23 @@ import { refinementService } from '../js/services/refinement-service.js';
 import { recommendationService } from '../js/services/recommendation-service.js';
 import { memoryService } from '../js/services/memory-service.js';
 import { Storage } from '../js/utils/storage.js';
+import { productService } from '../js/services/product-service.js';
+import { validateCustomerInfo, prepareOrderItems, generateOrderId } from '../functions/src/orders.js';
 
 let passed = 0;
 let total = 0;
+const testQueue = [];
+let currentSection = '';
 
-function it(desc, fn) {
-  total++;
-  try {
-    fn();
-    console.log(`  ✓ ${desc}`);
-    passed++;
-  } catch (err) {
-    console.error(`  ✗ ${desc}`);
-    console.error(err);
-  }
+function section(title) {
+  currentSection = title;
 }
 
-console.log('\n--- 1. Testing Validation Utilities ---');
+function it(desc, fn) {
+  testQueue.push({ section: currentSection, desc, fn });
+}
+
+section('1. Testing Validation Utilities');
 
 it('should reject non-image file formats', () => {
   const fakePdf = { name: 'document.pdf', type: 'application/pdf', size: 1024 };
@@ -48,7 +48,7 @@ it('should accept valid JPG, PNG, and WEBP under 10MB', () => {
   assert.strictEqual(validateImageFile({ name: 'pic.webp', type: 'image/webp', size: 8 * 1024 * 1024 }).valid, true);
 });
 
-console.log('\n--- 2. Testing Currency and Number Formatters ---');
+section('2. Testing Currency and Number Formatters');
 
 it('should format Nigerian Naira correctly with symbol ₦', () => {
   assert(formatNaira(45000).includes('₦'));
@@ -60,7 +60,7 @@ it('should format percentages correctly', () => {
   assert.strictEqual(formatPercent(87.9), '88%');
 });
 
-console.log('\n--- 3. Testing Unified Feature Vector Normalization ---');
+section('3. Testing Unified Feature Vector Normalization');
 
 it('normalized vectors must have unit Euclidean norm = 1.0', () => {
   const raw = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
@@ -69,7 +69,7 @@ it('normalized vectors must have unit Euclidean norm = 1.0', () => {
   assert(Math.abs(sumSq - 1.0) < 0.001, `Expected norm 1.0, got ${sumSq}`);
 });
 
-console.log('\n--- 4. Testing AI Visual Matching Accuracy (Real Queries) ---');
+section('4. Testing AI Visual Matching Accuracy (Real Queries)');
 
 const engine = new HybridMatchingEngine();
 
@@ -275,7 +275,7 @@ it('Cross-category mismatch penalty must keep unrelated categories from dominati
   assert(furnitureItems[0].matchScore < 50, `Cross-category furniture item scored too high: ${furnitureItems[0].matchScore}`);
 });
 
-console.log('\n--- 5. Testing Conversational Refinement & Natural Language Parsing ---');
+section('5. Testing Conversational Refinement & Natural Language Parsing');
 
 it('should parse "Same but black, under NGN 20k" accurately into structured filters', () => {
   const parsed = refinementService.fallbackNaturalLanguageParser('Same but black, under NGN 20k');
@@ -307,7 +307,7 @@ it('should parse category correction "Show shoes" to Footwear', () => {
   assert.strictEqual(parsed.addedFilters.productTypeGroup, 'footwear');
 });
 
-console.log('\n--- 6. Testing Deterministic Filter State Merging ---');
+section('6. Testing Deterministic Filter State Merging');
 
 it('merging updates should preserve unmentioned existing filters (category, material)', () => {
   const current = {
@@ -379,7 +379,7 @@ it('reset_filters intent should clear user filters back to base category', () =>
   assert.strictEqual(updated.maxPrice, null);
 });
 
-console.log('\n--- 7. Testing Strict Budget Inviolability & Intelligent Relaxation ---');
+section('7. Testing Strict Budget Inviolability & Intelligent Relaxation');
 
 it('strict budget enforcement: zero exact matches may exceed maxPrice', () => {
   const maxPrice = 25000;
@@ -432,7 +432,7 @@ it('intelligent no-result handling: diagnoses narrow constraints and separates a
   assert(budgetPill !== undefined, 'Must provide budget adjustment pill');
 });
 
-console.log('\n--- 8. Testing Persistent Search & Conversation Memory ---');
+section('8. Testing Persistent Search & Conversation Memory');
 
 it('memoryService must generate collision-resistant IDs and persist state', () => {
   const id1 = memoryService.generateSearchId();
@@ -498,7 +498,88 @@ it('memoryService must recover session from active search without recursion/stac
   assert.strictEqual(recovered.queryName, 'Fresh Search');
 });
 
-console.log(`\nResults: ${passed} / ${total} tests passed.`);
-if (passed !== total) {
-  process.exit(1);
+section('9. Testing Production E-Commerce Orders & Inventory Integrity');
+
+it('should validate customer delivery information strictly', () => {
+  // Missing full name
+  assert(validateCustomerInfo({ email: 'test@example.com', phone: '08012345678', address: '123 Main St', city: 'Ikeja', state: 'Lagos' }) !== null);
+  // Invalid email
+  assert(validateCustomerInfo({ fullName: 'John Doe', email: 'invalid-email', phone: '08012345678', address: '123 Main St', city: 'Ikeja', state: 'Lagos' }) !== null);
+  // Missing phone
+  assert(validateCustomerInfo({ fullName: 'John Doe', email: 'test@example.com', phone: '', address: '123 Main St', city: 'Ikeja', state: 'Lagos' }) !== null);
+  // Valid customer info
+  const validCustomer = {
+    fullName: 'Chioma Okafor',
+    email: 'chioma.okafor@example.ng',
+    phone: '08023456789',
+    address: '15 Adeola Odeku Street',
+    city: 'Victoria Island',
+    state: 'Lagos'
+  };
+  assert.strictEqual(validateCustomerInfo(validCustomer), null);
+});
+
+it('productService must enforce accurate real-time inventory and availability', async () => {
+  const p = INITIAL_CATALOG[0];
+  assert(p.stock > 0, 'Every catalog product must have a positive stock integer');
+  const availableCheck = await productService.checkAvailability(p.id, 1);
+  assert.strictEqual(availableCheck.available, true);
+
+  // Requesting more than available stock must return available: false
+  const excessiveCheck = await productService.checkAvailability(p.id, p.stock + 100);
+  assert.strictEqual(excessiveCheck.available, false);
+});
+
+it('server-side price calculation must resist client price tampering and calculate delivery fees', async () => {
+  const item1 = INITIAL_CATALOG[0];
+  const item2 = INITIAL_CATALOG[1];
+
+  // Client attempts to tamper price to ₦100
+  const spoofedItems = [
+    { id: item1.id, quantity: 2, price: 100 },
+    { id: item2.id, quantity: 1, price: 50 }
+  ];
+
+  const orderPrep = await prepareOrderItems(spoofedItems);
+  const expectedSubtotal = (item1.price * 2) + (item2.price * 1);
+
+  assert.strictEqual(orderPrep.subtotal, expectedSubtotal, 'Backend must use authoritative catalog price');
+  assert.strictEqual(orderPrep.items[0].price, item1.price, 'Price must match official catalog');
+  assert.strictEqual(orderPrep.items[1].price, item2.price, 'Price must match official catalog');
+
+  // Verify delivery fee: ₦2,500 if under ₦100,000, ₦0 if >= ₦100,000
+  const expectedShipping = expectedSubtotal >= 100000 ? 0 : 2500;
+  assert.strictEqual(orderPrep.shippingFee, expectedShipping);
+  assert.strictEqual(orderPrep.total, expectedSubtotal + expectedShipping);
+});
+
+it('generateOrderId must produce standardized unique order identifiers', () => {
+  const orderId = generateOrderId();
+  assert(/^ORD_\d{8}_[A-Z0-9]{6}$/.test(orderId), `Order ID "${orderId}" must match ORD_YYYYMMDD_XXXXXX format`);
+});
+
+async function runAllTests() {
+  let lastSection = '';
+  for (const { section, desc, fn } of testQueue) {
+    if (section && section !== lastSection) {
+      console.log(`\n--- ${section} ---`);
+      lastSection = section;
+    }
+    total++;
+    try {
+      await fn();
+      console.log(`  ✓ ${desc}`);
+      passed++;
+    } catch (err) {
+      console.error(`  ✗ ${desc}`);
+      console.error(err);
+    }
+  }
+
+  console.log(`\nResults: ${passed} / ${total} tests passed.`);
+  if (passed !== total) {
+    process.exit(1);
+  }
 }
+
+runAllTests();

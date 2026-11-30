@@ -13,7 +13,8 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, 'index.html'),
         results: resolve(__dirname, 'results.html'),
-        product: resolve(__dirname, 'product.html')
+        product: resolve(__dirname, 'product.html'),
+        order: resolve(__dirname, 'order.html')
       }
     }
   }

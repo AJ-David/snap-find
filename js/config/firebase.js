@@ -3,7 +3,7 @@
  * Initializes Firebase SDK when credentials are provided in Vite environment.
  */
 
-const getEnv = (key, fallback = '') => {
+export const getEnv = (key, fallback = '') => {
   try {
     if (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env[key] !== undefined) {
       return import.meta.env[key];

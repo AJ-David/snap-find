@@ -11,6 +11,13 @@ import { generateVisualEmbedding } from './generate-embedding.js';
 import { matchProducts } from './match-products.js';
 import { interpretWithGemini, mergeFilters, generateFeedbackMessage } from './refine-search.js';
 import { suggestAlternatives } from './suggest-alternatives.js';
+import {
+  createOrder,
+  verifyPayment,
+  getOrder,
+  handlePaystackWebhook,
+  updateStock
+} from './orders.js';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -282,6 +289,127 @@ router.post('/suggest-alternatives', async (req, res) => {
     res.status(500).json({
       success: false,
       error: err.message || 'Failed to suggest alternatives.'
+    });
+  }
+});
+
+/**
+ * Endpoint: Create Order & Initialize Paystack Payment
+ * POST /create-order
+ * Body: { items: Array, customer: Object }
+ */
+router.post('/create-order', async (req, res) => {
+  try {
+    const { items, customer } = req.body;
+    const origin = req.headers.origin || `${req.protocol}://${req.get('host')}`;
+
+    const orderResult = await createOrder({ items, customer, origin });
+    res.json(orderResult);
+  } catch (err) {
+    console.error('Error in /create-order:', err);
+    const statusCode = err.status || 500;
+    res.status(statusCode).json({
+      success: false,
+      error: err.message || 'Failed to create order.'
+    });
+  }
+});
+
+/**
+ * Endpoint: Verify Paystack Payment
+ * POST /verify-payment
+ * Body: { orderId: string, reference: string }
+ */
+router.post('/verify-payment', async (req, res) => {
+  try {
+    const { orderId, reference } = req.body;
+    if (!orderId) {
+      return res.status(400).json({ error: 'Missing orderId parameter.' });
+    }
+
+    const verificationResult = await verifyPayment({ orderId, reference });
+    res.json(verificationResult);
+  } catch (err) {
+    console.error('Error in /verify-payment:', err);
+    res.status(400).json({
+      success: false,
+      error: err.message || 'Failed to verify payment.'
+    });
+  }
+});
+
+/**
+ * Endpoint: Retrieve Order Tracking Details
+ * GET /order/:orderId
+ * Query: email (optional verification)
+ */
+router.get('/order/:orderId', async (req, res) => {
+  try {
+    const { orderId } = req.params;
+    const { email } = req.query;
+
+    const order = await getOrder(orderId, email);
+    if (!order) {
+      return res.status(404).json({ success: false, error: 'Order not found.' });
+    }
+
+    res.json({
+      success: true,
+      order
+    });
+  } catch (err) {
+    console.error('Error in /order/:orderId:', err);
+    res.status(400).json({
+      success: false,
+      error: err.message || 'Failed to retrieve order.'
+    });
+  }
+});
+
+/**
+ * Endpoint: Paystack Webhook Handler
+ * POST /paystack-webhook
+ */
+router.post('/paystack-webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+  try {
+    const signature = req.headers['x-paystack-signature'];
+    const rawBody = req.body;
+
+    const result = await handlePaystackWebhook(rawBody, signature);
+    res.json({ received: true, ...result });
+  } catch (err) {
+    console.error('Error in /paystack-webhook:', err);
+    res.status(400).send(`Webhook Error: ${err.message}`);
+  }
+});
+
+/**
+ * Endpoint: Admin Update Product Stock
+ * POST /admin/update-stock
+ * Headers: x-admin-key: <ADMIN_SECRET_KEY>
+ * Body: { productId: string, stock: number }
+ */
+router.post('/admin/update-stock', async (req, res) => {
+  try {
+    const adminKey = req.headers['x-admin-key'];
+    const expectedKey = process.env.ADMIN_SECRET_KEY || 'snapfind_admin_secret';
+
+    if (!adminKey || adminKey !== expectedKey) {
+      return res.status(401).json({ success: false, error: 'Unauthorized: Invalid admin key.' });
+    }
+
+    const { productId, stock } = req.body;
+    if (!productId || stock === undefined) {
+      return res.status(400).json({ success: false, error: 'Missing productId or stock.' });
+    }
+
+    const result = await updateStock(productId, stock);
+    res.json({ success: true, ...result });
+  } catch (err) {
+    console.error('Error in /admin/update-stock:', err);
+    res.status(500).json({
+      success: false,
+      error: err.message || 'Failed to update stock.'
     });
   }
 });

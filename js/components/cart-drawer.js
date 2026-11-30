@@ -5,6 +5,7 @@
 import { cartService } from '../services/cart-service.js';
 import { formatNaira } from '../utils/formatters.js';
 import { showToast } from './toast.js';
+import { initCheckoutModal } from './checkout-modal.js';
 
 class CartDrawer {
   constructor() {
@@ -69,78 +70,17 @@ class CartDrawer {
     this.subtotalVal = this.drawer.querySelector('#cart-subtotal-val');
     this.totalVal = this.drawer.querySelector('#cart-total-val');
     this.checkoutBtn = this.drawer.querySelector('#cart-checkout-btn');
-
-    this.initCheckoutModal();
   }
 
-  initCheckoutModal() {
-    this.checkoutModal = document.createElement('div');
-    this.checkoutModal.className = 'modal-backdrop';
-    this.checkoutModal.innerHTML = `
-      <div class="modal-dialog">
-        <div class="modal-header">
-          <h2 class="modal-title">Mock Checkout</h2>
-          <button type="button" class="modal-close-btn" id="checkout-modal-close" aria-label="Close modal">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
-        </div>
-        <div class="modal-body">
-          <p style="font-size: var(--font-size-sm); color: var(--text-secondary); margin-bottom: var(--space-4);">
-            This is a mock checkout experience for the SnapFind visual discovery demonstration. No payment gateway is needed.
-          </p>
-          <div style="background: var(--bg-secondary); padding: var(--space-4); border-radius: var(--radius-md); margin-bottom: var(--space-4);">
-            <div style="display: flex; justify-content: space-between; font-size: var(--font-size-sm); margin-bottom: 6px;">
-              <span>Total Items:</span>
-              <strong id="modal-summary-count">0</strong>
-            </div>
-            <div style="display: flex; justify-content: space-between; font-size: var(--font-size-base); font-weight: 700; color: var(--text-primary);">
-              <span>Order Total:</span>
-              <strong id="modal-summary-total" style="color: var(--accent-primary);">₦0</strong>
-            </div>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: var(--space-3);">
-            <label style="font-size: var(--font-size-xs); font-weight: 600; color: var(--text-secondary);">
-              Delivery Address (Lagos, Nigeria)
-              <input type="text" value="14 Admiralty Way, Lekki Phase 1, Lagos" readonly style="width: 100%; margin-top: 4px; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: var(--font-size-sm); background: #FFF;" />
-            </label>
-            <label style="font-size: var(--font-size-xs); font-weight: 600; color: var(--text-secondary);">
-              Payment Method
-              <input type="text" value="SnapFind Express Pay (Demo Card •••• 4242)" readonly style="width: 100%; margin-top: 4px; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: var(--font-size-sm); background: #FFF;" />
-            </label>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline" id="checkout-cancel-btn">Cancel</button>
-          <button type="button" class="btn btn-primary" id="checkout-confirm-btn">Confirm Order (₦ Mock)</button>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(this.checkoutModal);
+  openCheckoutModal(customItems = null, isDirectBuyNow = false) {
+    const items = customItems || cartService.getItems();
+    if (!items || items.length === 0) {
+      showToast('Your bag is empty.', 'info');
+      return;
+    }
 
-    // Modal events
-    this.checkoutModal.querySelector('#checkout-modal-close').addEventListener('click', () => this.closeCheckoutModal());
-    this.checkoutModal.querySelector('#checkout-cancel-btn').addEventListener('click', () => this.closeCheckoutModal());
-    this.checkoutModal.querySelector('#checkout-confirm-btn').addEventListener('click', () => this.confirmOrder());
-  }
-
-  openCheckoutModal() {
-    const summary = cartService.getSummary();
-    if (summary.isEmpty) return;
-
-    this.checkoutModal.querySelector('#modal-summary-count').textContent = summary.totalCount;
-    this.checkoutModal.querySelector('#modal-summary-total').textContent = formatNaira(summary.subtotal);
-    this.checkoutModal.classList.add('is-open');
-  }
-
-  closeCheckoutModal() {
-    this.checkoutModal.classList.remove('is-open');
-  }
-
-  confirmOrder() {
-    this.closeCheckoutModal();
     this.close();
-    cartService.clearCart();
-    showToast('🎉 Order placed successfully! Thank you for using SnapFind.', 'success', 5000);
+    initCheckoutModal().open(items, isDirectBuyNow);
   }
 
   bindEvents() {

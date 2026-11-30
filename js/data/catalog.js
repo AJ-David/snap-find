@@ -1,7 +1,8 @@
 /**
- * SnapFind — Complete Curated Product Catalog Dataset (138 Products)
+ * SnapFind — Complete Curated Product Catalog Dataset (141 Products)
  * Distributed evenly across categories with rich shirts and apparel selection,
- * realistic Nigerian Naira (₦) prices, rich visual metadata, and unified 16-D normalized embeddings.
+ * realistic Nigerian Naira (₦) prices, rich visual metadata, realistic inventory stock levels,
+ * and unified 16-D normalized embeddings.
  */
 
 export const INITIAL_CATALOG = [
@@ -38,7 +39,9 @@ export const INITIAL_CATALOG = [
       0.18815,
       0.2446,
       0.31986
-    ]
+    ],
+    "stock": 17,
+    "inStock": true
   },
   {
     "id": "snap-foot-002",
@@ -73,7 +76,9 @@ export const INITIAL_CATALOG = [
       0.23667,
       0.30767,
       0.213
-    ]
+    ],
+    "stock": 18,
+    "inStock": true
   },
   {
     "id": "snap-foot-003",
@@ -107,7 +112,9 @@ export const INITIAL_CATALOG = [
       0.25171,
       0.32722,
       0.4279
-    ]
+    ],
+    "stock": 19,
+    "inStock": true
   },
   {
     "id": "snap-foot-004",
@@ -142,7 +149,9 @@ export const INITIAL_CATALOG = [
       0.21314,
       0.27708,
       0.36233
-    ]
+    ],
+    "stock": 20,
+    "inStock": true
   },
   {
     "id": "snap-foot-005",
@@ -177,7 +186,9 @@ export const INITIAL_CATALOG = [
       0.21544,
       0.28008,
       0.1939
-    ]
+    ],
+    "stock": 21,
+    "inStock": true
   },
   {
     "id": "snap-foot-006",
@@ -212,7 +223,9 @@ export const INITIAL_CATALOG = [
       0.25446,
       0.3308,
       0.43259
-    ]
+    ],
+    "stock": 22,
+    "inStock": true
   },
   {
     "id": "snap-foot-007",
@@ -246,7 +259,9 @@ export const INITIAL_CATALOG = [
       0.24193,
       0.31451,
       0.21774
-    ]
+    ],
+    "stock": 23,
+    "inStock": true
   },
   {
     "id": "snap-foot-008",
@@ -281,7 +296,9 @@ export const INITIAL_CATALOG = [
       0.24099,
       0.31329,
       0.21689
-    ]
+    ],
+    "stock": 24,
+    "inStock": true
   },
   {
     "id": "snap-foot-009",
@@ -316,7 +333,9 @@ export const INITIAL_CATALOG = [
       0.22347,
       0.29051,
       0.20112
-    ]
+    ],
+    "stock": 25,
+    "inStock": true
   },
   {
     "id": "snap-foot-010",
@@ -351,7 +370,9 @@ export const INITIAL_CATALOG = [
       0.24332,
       0.31632,
       0.41365
-    ]
+    ],
+    "stock": 17,
+    "inStock": true
   },
   {
     "id": "snap-foot-011",
@@ -386,7 +407,9 @@ export const INITIAL_CATALOG = [
       0.25359,
       0.32967,
       0.22823
-    ]
+    ],
+    "stock": 18,
+    "inStock": true
   },
   {
     "id": "snap-foot-012",
@@ -421,7 +444,9 @@ export const INITIAL_CATALOG = [
       0.26194,
       0.34052,
       0.23574
-    ]
+    ],
+    "stock": 19,
+    "inStock": true
   },
   {
     "id": "snap-foot-013",
@@ -455,7 +480,9 @@ export const INITIAL_CATALOG = [
       0.27014,
       0.35118,
       0.24312
-    ]
+    ],
+    "stock": 20,
+    "inStock": true
   },
   {
     "id": "snap-foot-014",
@@ -490,7 +517,9 @@ export const INITIAL_CATALOG = [
       0.23595,
       0.30674,
       0.21236
-    ]
+    ],
+    "stock": 21,
+    "inStock": true
   },
   {
     "id": "snap-foot-015",
@@ -525,7 +554,9 @@ export const INITIAL_CATALOG = [
       0.26794,
       0.34833,
       0.24115
-    ]
+    ],
+    "stock": 22,
+    "inStock": true
   },
   {
     "id": "snap-elec-016",
@@ -560,7 +591,9 @@ export const INITIAL_CATALOG = [
       0.21862,
       0.28421,
       0.37166
-    ]
+    ],
+    "stock": 17,
+    "inStock": true
   },
   {
     "id": "snap-elec-017",
@@ -595,7 +628,9 @@ export const INITIAL_CATALOG = [
       0.25249,
       0.32823,
       0.22724
-    ]
+    ],
+    "stock": 18,
+    "inStock": true
   },
   {
     "id": "snap-elec-018",
@@ -630,7 +665,9 @@ export const INITIAL_CATALOG = [
       0.25333,
       0.32933,
       0.43066
-    ]
+    ],
+    "stock": 19,
+    "inStock": true
   },
   {
     "id": "snap-elec-019",
@@ -665,7 +702,9 @@ export const INITIAL_CATALOG = [
       0.19786,
       0.25721,
       0.17807
-    ]
+    ],
+    "stock": 20,
+    "inStock": true
   },
   {
     "id": "snap-elec-020",
@@ -700,7 +739,9 @@ export const INITIAL_CATALOG = [
       0.29306,
       0.38098,
       0.26375
-    ]
+    ],
+    "stock": 12,
+    "inStock": true
   },
   {
     "id": "snap-elec-021",
@@ -734,7 +775,9 @@ export const INITIAL_CATALOG = [
       0.19079,
       0.24803,
       0.17171
-    ]
+    ],
+    "stock": 13,
+    "inStock": true
   },
   {
     "id": "snap-elec-022",
@@ -768,7 +811,9 @@ export const INITIAL_CATALOG = [
       0.26536,
       0.34496,
       0.23882
-    ]
+    ],
+    "stock": 14,
+    "inStock": true
   },
   {
     "id": "snap-elec-023",
@@ -803,7 +848,9 @@ export const INITIAL_CATALOG = [
       0.21806,
       0.28348,
       0.19625
-    ]
+    ],
+    "stock": 15,
+    "inStock": true
   },
   {
     "id": "snap-elec-024",
@@ -837,7 +884,9 @@ export const INITIAL_CATALOG = [
       0.27533,
       0.35793,
       0.2478
-    ]
+    ],
+    "stock": 16,
+    "inStock": true
   },
   {
     "id": "snap-elec-025",
@@ -871,7 +920,9 @@ export const INITIAL_CATALOG = [
       0.27533,
       0.35793,
       0.2478
-    ]
+    ],
+    "stock": 17,
+    "inStock": true
   },
   {
     "id": "snap-elec-026",
@@ -905,7 +956,9 @@ export const INITIAL_CATALOG = [
       0.19079,
       0.24803,
       0.17171
-    ]
+    ],
+    "stock": 18,
+    "inStock": true
   },
   {
     "id": "snap-elec-027",
@@ -939,7 +992,9 @@ export const INITIAL_CATALOG = [
       0.29036,
       0.37747,
       0.26133
-    ]
+    ],
+    "stock": 19,
+    "inStock": true
   },
   {
     "id": "snap-elec-028",
@@ -974,7 +1029,9 @@ export const INITIAL_CATALOG = [
       0.25787,
       0.33523,
       0.23208
-    ]
+    ],
+    "stock": 20,
+    "inStock": true
   },
   {
     "id": "snap-elec-029",
@@ -1008,7 +1065,9 @@ export const INITIAL_CATALOG = [
       0.20769,
       0.27,
       0.18692
-    ]
+    ],
+    "stock": 21,
+    "inStock": true
   },
   {
     "id": "snap-elec-030",
@@ -1043,7 +1102,9 @@ export const INITIAL_CATALOG = [
       0.28079,
       0.36503,
       0.25271
-    ]
+    ],
+    "stock": 13,
+    "inStock": true
   },
   {
     "id": "snap-fash-031",
@@ -1078,7 +1139,9 @@ export const INITIAL_CATALOG = [
       0.24649,
       0.32044,
       0.22184
-    ]
+    ],
+    "stock": 23,
+    "inStock": true
   },
   {
     "id": "snap-fash-032",
@@ -1113,7 +1176,9 @@ export const INITIAL_CATALOG = [
       0.20477,
       0.2662,
       0.18429
-    ]
+    ],
+    "stock": 24,
+    "inStock": true
   },
   {
     "id": "snap-fash-033",
@@ -1148,7 +1213,9 @@ export const INITIAL_CATALOG = [
       0.24992,
       0.32489,
       0.42486
-    ]
+    ],
+    "stock": 25,
+    "inStock": true
   },
   {
     "id": "snap-fash-034",
@@ -1182,7 +1249,9 @@ export const INITIAL_CATALOG = [
       0.26864,
       0.34923,
       0.24177
-    ]
+    ],
+    "stock": 26,
+    "inStock": true
   },
   {
     "id": "snap-fash-035",
@@ -1216,7 +1285,9 @@ export const INITIAL_CATALOG = [
       0.2275,
       0.29575,
       0.38675
-    ]
+    ],
+    "stock": 27,
+    "inStock": true
   },
   {
     "id": "snap-fash-036",
@@ -1250,7 +1321,9 @@ export const INITIAL_CATALOG = [
       0.24467,
       0.31807,
       0.2202
-    ]
+    ],
+    "stock": 28,
+    "inStock": true
   },
   {
     "id": "snap-fash-037",
@@ -1285,7 +1358,9 @@ export const INITIAL_CATALOG = [
       0.19892,
       0.2586,
       0.17903
-    ]
+    ],
+    "stock": 29,
+    "inStock": true
   },
   {
     "id": "snap-fash-038",
@@ -1319,7 +1394,9 @@ export const INITIAL_CATALOG = [
       0.18842,
       0.24494,
       0.32031
-    ]
+    ],
+    "stock": 30,
+    "inStock": true
   },
   {
     "id": "snap-fash-039",
@@ -1353,7 +1430,9 @@ export const INITIAL_CATALOG = [
       0.29102,
       0.37832,
       0.26192
-    ]
+    ],
+    "stock": 31,
+    "inStock": true
   },
   {
     "id": "snap-fash-040",
@@ -1388,7 +1467,9 @@ export const INITIAL_CATALOG = [
       0.21162,
       0.2751,
       0.19046
-    ]
+    ],
+    "stock": 23,
+    "inStock": true
   },
   {
     "id": "snap-fash-041",
@@ -1422,7 +1503,9 @@ export const INITIAL_CATALOG = [
       0.24091,
       0.31318,
       0.21682
-    ]
+    ],
+    "stock": 24,
+    "inStock": true
   },
   {
     "id": "snap-fash-042",
@@ -1456,7 +1539,9 @@ export const INITIAL_CATALOG = [
       0.26688,
       0.34694,
       0.24019
-    ]
+    ],
+    "stock": 25,
+    "inStock": true
   },
   {
     "id": "snap-fash-043",
@@ -1490,7 +1575,9 @@ export const INITIAL_CATALOG = [
       0.30895,
       0.40163,
       0.27805
-    ]
+    ],
+    "stock": 26,
+    "inStock": true
   },
   {
     "id": "snap-fash-044",
@@ -1524,7 +1611,9 @@ export const INITIAL_CATALOG = [
       0.21448,
       0.27883,
       0.36462
-    ]
+    ],
+    "stock": 27,
+    "inStock": true
   },
   {
     "id": "snap-fash-045",
@@ -1559,7 +1648,9 @@ export const INITIAL_CATALOG = [
       0.23212,
       0.30176,
       0.20891
-    ]
+    ],
+    "stock": 28,
+    "inStock": true
   },
   {
     "id": "snap-acce-046",
@@ -1594,7 +1685,9 @@ export const INITIAL_CATALOG = [
       0.20078,
       0.26102,
       0.1807
-    ]
+    ],
+    "stock": 32,
+    "inStock": true
   },
   {
     "id": "snap-acce-047",
@@ -1629,7 +1722,9 @@ export const INITIAL_CATALOG = [
       0.22611,
       0.29394,
       0.20349
-    ]
+    ],
+    "stock": 8,
+    "inStock": true
   },
   {
     "id": "snap-acce-048",
@@ -1664,7 +1759,9 @@ export const INITIAL_CATALOG = [
       0.23762,
       0.3089,
       0.21385
-    ]
+    ],
+    "stock": 9,
+    "inStock": true
   },
   {
     "id": "snap-acce-049",
@@ -1698,7 +1795,9 @@ export const INITIAL_CATALOG = [
       0.27988,
       0.36385,
       0.2519
-    ]
+    ],
+    "stock": 10,
+    "inStock": true
   },
   {
     "id": "snap-acce-050",
@@ -1733,7 +1832,9 @@ export const INITIAL_CATALOG = [
       0.27654,
       0.3595,
       0.24889
-    ]
+    ],
+    "stock": 27,
+    "inStock": true
   },
   {
     "id": "snap-acce-051",
@@ -1767,7 +1868,9 @@ export const INITIAL_CATALOG = [
       0.19398,
       0.25218,
       0.17459
-    ]
+    ],
+    "stock": 28,
+    "inStock": true
   },
   {
     "id": "snap-acce-052",
@@ -1802,7 +1905,9 @@ export const INITIAL_CATALOG = [
       0.22087,
       0.28713,
       0.19878
-    ]
+    ],
+    "stock": 29,
+    "inStock": true
   },
   {
     "id": "snap-acce-053",
@@ -1837,7 +1942,9 @@ export const INITIAL_CATALOG = [
       0.23774,
       0.30906,
       0.21396
-    ]
+    ],
+    "stock": 30,
+    "inStock": true
   },
   {
     "id": "snap-acce-054",
@@ -1872,7 +1979,9 @@ export const INITIAL_CATALOG = [
       0.2616,
       0.34008,
       0.23544
-    ]
+    ],
+    "stock": 31,
+    "inStock": true
   },
   {
     "id": "snap-acce-055",
@@ -1907,7 +2016,9 @@ export const INITIAL_CATALOG = [
       0.28563,
       0.37132,
       0.25706
-    ]
+    ],
+    "stock": 32,
+    "inStock": true
   },
   {
     "id": "snap-acce-056",
@@ -1942,7 +2053,9 @@ export const INITIAL_CATALOG = [
       0.24353,
       0.31658,
       0.21917
-    ]
+    ],
+    "stock": 8,
+    "inStock": true
   },
   {
     "id": "snap-acce-057",
@@ -1977,7 +2090,9 @@ export const INITIAL_CATALOG = [
       0.26427,
       0.34355,
       0.23784
-    ]
+    ],
+    "stock": 9,
+    "inStock": true
   },
   {
     "id": "snap-acce-058",
@@ -2011,7 +2126,9 @@ export const INITIAL_CATALOG = [
       0.20963,
       0.27252,
       0.18867
-    ]
+    ],
+    "stock": 10,
+    "inStock": true
   },
   {
     "id": "snap-acce-059",
@@ -2046,7 +2163,9 @@ export const INITIAL_CATALOG = [
       0.27352,
       0.35558,
       0.24617
-    ]
+    ],
+    "stock": 11,
+    "inStock": true
   },
   {
     "id": "snap-acce-060",
@@ -2081,7 +2200,9 @@ export const INITIAL_CATALOG = [
       0.21783,
       0.28317,
       0.37031
-    ]
+    ],
+    "stock": 28,
+    "inStock": true
   },
   {
     "id": "snap-furn-061",
@@ -2116,7 +2237,9 @@ export const INITIAL_CATALOG = [
       0.26771,
       0.34802,
       0.24094
-    ]
+    ],
+    "stock": 26,
+    "inStock": true
   },
   {
     "id": "snap-furn-062",
@@ -2151,7 +2274,9 @@ export const INITIAL_CATALOG = [
       0.19261,
       0.25039,
       0.17334
-    ]
+    ],
+    "stock": 27,
+    "inStock": true
   },
   {
     "id": "snap-furn-063",
@@ -2185,7 +2310,9 @@ export const INITIAL_CATALOG = [
       0.27988,
       0.36385,
       0.2519
-    ]
+    ],
+    "stock": 28,
+    "inStock": true
   },
   {
     "id": "snap-furn-064",
@@ -2220,7 +2347,9 @@ export const INITIAL_CATALOG = [
       0.19431,
       0.2526,
       0.17488
-    ]
+    ],
+    "stock": 29,
+    "inStock": true
   },
   {
     "id": "snap-furn-065",
@@ -2255,7 +2384,9 @@ export const INITIAL_CATALOG = [
       0.22944,
       0.29828,
       0.2065
-    ]
+    ],
+    "stock": 30,
+    "inStock": true
   },
   {
     "id": "snap-furn-066",
@@ -2289,7 +2420,9 @@ export const INITIAL_CATALOG = [
       0.19772,
       0.25703,
       0.17795
-    ]
+    ],
+    "stock": 31,
+    "inStock": true
   },
   {
     "id": "snap-furn-067",
@@ -2324,7 +2457,9 @@ export const INITIAL_CATALOG = [
       0.26318,
       0.34213,
       0.23686
-    ]
+    ],
+    "stock": 32,
+    "inStock": true
   },
   {
     "id": "snap-furn-068",
@@ -2358,7 +2493,9 @@ export const INITIAL_CATALOG = [
       0.21759,
       0.28287,
       0.19583
-    ]
+    ],
+    "stock": 8,
+    "inStock": true
   },
   {
     "id": "snap-furn-069",
@@ -2392,7 +2529,9 @@ export const INITIAL_CATALOG = [
       0.2789,
       0.36257,
       0.25101
-    ]
+    ],
+    "stock": 9,
+    "inStock": true
   },
   {
     "id": "snap-furn-070",
@@ -2427,7 +2566,9 @@ export const INITIAL_CATALOG = [
       0.21663,
       0.28162,
       0.19497
-    ]
+    ],
+    "stock": 26,
+    "inStock": true
   },
   {
     "id": "snap-furn-071",
@@ -2462,7 +2603,9 @@ export const INITIAL_CATALOG = [
       0.20037,
       0.26048,
       0.18033
-    ]
+    ],
+    "stock": 27,
+    "inStock": true
   },
   {
     "id": "snap-furn-072",
@@ -2497,7 +2640,9 @@ export const INITIAL_CATALOG = [
       0.26849,
       0.34904,
       0.24164
-    ]
+    ],
+    "stock": 28,
+    "inStock": true
   },
   {
     "id": "snap-furn-073",
@@ -2532,7 +2677,9 @@ export const INITIAL_CATALOG = [
       0.19597,
       0.25476,
       0.17637
-    ]
+    ],
+    "stock": 29,
+    "inStock": true
   },
   {
     "id": "snap-furn-074",
@@ -2566,7 +2713,9 @@ export const INITIAL_CATALOG = [
       0.23448,
       0.30482,
       0.21103
-    ]
+    ],
+    "stock": 30,
+    "inStock": true
   },
   {
     "id": "snap-furn-075",
@@ -2601,7 +2750,9 @@ export const INITIAL_CATALOG = [
       0.2438,
       0.31694,
       0.21942
-    ]
+    ],
+    "stock": 31,
+    "inStock": true
   },
   {
     "id": "snap-home-076",
@@ -2636,7 +2787,9 @@ export const INITIAL_CATALOG = [
       0.20689,
       0.26895,
       0.1862
-    ]
+    ],
+    "stock": 14,
+    "inStock": true
   },
   {
     "id": "snap-home-077",
@@ -2671,7 +2824,9 @@ export const INITIAL_CATALOG = [
       0.22786,
       0.29622,
       0.38737
-    ]
+    ],
+    "stock": 15,
+    "inStock": true
   },
   {
     "id": "snap-home-078",
@@ -2706,7 +2861,9 @@ export const INITIAL_CATALOG = [
       0.20475,
       0.26617,
       0.18427
-    ]
+    ],
+    "stock": 16,
+    "inStock": true
   },
   {
     "id": "snap-home-079",
@@ -2740,7 +2897,9 @@ export const INITIAL_CATALOG = [
       0.28796,
       0.37434,
       0.25916
-    ]
+    ],
+    "stock": 17,
+    "inStock": true
   },
   {
     "id": "snap-home-080",
@@ -2775,7 +2934,9 @@ export const INITIAL_CATALOG = [
       0.20425,
       0.26552,
       0.18382
-    ]
+    ],
+    "stock": 9,
+    "inStock": true
   },
   {
     "id": "snap-home-081",
@@ -2809,7 +2970,9 @@ export const INITIAL_CATALOG = [
       0.30529,
       0.39688,
       0.27476
-    ]
+    ],
+    "stock": 10,
+    "inStock": true
   },
   {
     "id": "snap-home-082",
@@ -2844,7 +3007,9 @@ export const INITIAL_CATALOG = [
       0.21874,
       0.28436,
       0.19687
-    ]
+    ],
+    "stock": 11,
+    "inStock": true
   },
   {
     "id": "snap-home-083",
@@ -2879,7 +3044,9 @@ export const INITIAL_CATALOG = [
       0.28239,
       0.3671,
       0.25415
-    ]
+    ],
+    "stock": 12,
+    "inStock": true
   },
   {
     "id": "snap-home-084",
@@ -2913,7 +3080,9 @@ export const INITIAL_CATALOG = [
       0.27914,
       0.36288,
       0.25122
-    ]
+    ],
+    "stock": 13,
+    "inStock": true
   },
   {
     "id": "snap-home-085",
@@ -2947,7 +3116,9 @@ export const INITIAL_CATALOG = [
       0.21089,
       0.27416,
       0.1898
-    ]
+    ],
+    "stock": 14,
+    "inStock": true
   },
   {
     "id": "snap-home-086",
@@ -2981,7 +3152,9 @@ export const INITIAL_CATALOG = [
       0.21361,
       0.2777,
       0.19225
-    ]
+    ],
+    "stock": 15,
+    "inStock": true
   },
   {
     "id": "snap-home-087",
@@ -3015,7 +3188,9 @@ export const INITIAL_CATALOG = [
       0.23916,
       0.31091,
       0.21525
-    ]
+    ],
+    "stock": 16,
+    "inStock": true
   },
   {
     "id": "snap-home-088",
@@ -3050,7 +3225,9 @@ export const INITIAL_CATALOG = [
       0.23997,
       0.31196,
       0.21597
-    ]
+    ],
+    "stock": 17,
+    "inStock": true
   },
   {
     "id": "snap-home-089",
@@ -3084,7 +3261,9 @@ export const INITIAL_CATALOG = [
       0.19485,
       0.2533,
       0.17536
-    ]
+    ],
+    "stock": 18,
+    "inStock": true
   },
   {
     "id": "snap-home-090",
@@ -3120,7 +3299,9 @@ export const INITIAL_CATALOG = [
       0.24313,
       0.31607,
       0.21882
-    ]
+    ],
+    "stock": 10,
+    "inStock": true
   },
   {
     "id": "snap-beau-091",
@@ -3155,7 +3336,9 @@ export const INITIAL_CATALOG = [
       0.20126,
       0.26164,
       0.18113
-    ]
+    ],
+    "stock": 24,
+    "inStock": true
   },
   {
     "id": "snap-beau-092",
@@ -3191,7 +3374,9 @@ export const INITIAL_CATALOG = [
       0.25684,
       0.3339,
       0.23116
-    ]
+    ],
+    "stock": 25,
+    "inStock": true
   },
   {
     "id": "snap-beau-093",
@@ -3226,7 +3411,9 @@ export const INITIAL_CATALOG = [
       0.19702,
       0.25613,
       0.33493
-    ]
+    ],
+    "stock": 26,
+    "inStock": true
   },
   {
     "id": "snap-beau-094",
@@ -3261,7 +3448,9 @@ export const INITIAL_CATALOG = [
       0.23948,
       0.31132,
       0.21553
-    ]
+    ],
+    "stock": 27,
+    "inStock": true
   },
   {
     "id": "snap-beau-095",
@@ -3295,7 +3484,9 @@ export const INITIAL_CATALOG = [
       0.19676,
       0.25579,
       0.17708
-    ]
+    ],
+    "stock": 28,
+    "inStock": true
   },
   {
     "id": "snap-beau-096",
@@ -3330,7 +3521,9 @@ export const INITIAL_CATALOG = [
       0.24427,
       0.31755,
       0.21984
-    ]
+    ],
+    "stock": 29,
+    "inStock": true
   },
   {
     "id": "snap-beau-097",
@@ -3365,7 +3558,9 @@ export const INITIAL_CATALOG = [
       0.22532,
       0.29291,
       0.20278
-    ]
+    ],
+    "stock": 30,
+    "inStock": true
   },
   {
     "id": "snap-beau-098",
@@ -3399,7 +3594,9 @@ export const INITIAL_CATALOG = [
       0.20999,
       0.27298,
       0.18899
-    ]
+    ],
+    "stock": 31,
+    "inStock": true
   },
   {
     "id": "snap-beau-099",
@@ -3433,7 +3630,9 @@ export const INITIAL_CATALOG = [
       0.20083,
       0.26107,
       0.18074
-    ]
+    ],
+    "stock": 32,
+    "inStock": true
   },
   {
     "id": "snap-beau-100",
@@ -3467,7 +3666,9 @@ export const INITIAL_CATALOG = [
       0.29424,
       0.38252,
       0.26482
-    ]
+    ],
+    "stock": 15,
+    "inStock": true
   },
   {
     "id": "snap-beau-101",
@@ -3502,7 +3703,9 @@ export const INITIAL_CATALOG = [
       0.2054,
       0.26702,
       0.18486
-    ]
+    ],
+    "stock": 16,
+    "inStock": true
   },
   {
     "id": "snap-beau-102",
@@ -3536,7 +3739,9 @@ export const INITIAL_CATALOG = [
       0.28321,
       0.36817,
       0.25489
-    ]
+    ],
+    "stock": 17,
+    "inStock": true
   },
   {
     "id": "snap-beau-103",
@@ -3570,7 +3775,9 @@ export const INITIAL_CATALOG = [
       0.22222,
       0.28889,
       0.2
-    ]
+    ],
+    "stock": 18,
+    "inStock": true
   },
   {
     "id": "snap-beau-104",
@@ -3604,7 +3811,9 @@ export const INITIAL_CATALOG = [
       0.26021,
       0.33828,
       0.23419
-    ]
+    ],
+    "stock": 19,
+    "inStock": true
   },
   {
     "id": "snap-beau-105",
@@ -3638,7 +3847,9 @@ export const INITIAL_CATALOG = [
       0.19676,
       0.25579,
       0.17708
-    ]
+    ],
+    "stock": 20,
+    "inStock": true
   },
   {
     "id": "snap-othe-106",
@@ -3672,7 +3883,9 @@ export const INITIAL_CATALOG = [
       0.28796,
       0.37434,
       0.25916
-    ]
+    ],
+    "stock": 15,
+    "inStock": true
   },
   {
     "id": "snap-othe-107",
@@ -3707,7 +3920,9 @@ export const INITIAL_CATALOG = [
       0.30217,
       0.39282,
       0.27195
-    ]
+    ],
+    "stock": 16,
+    "inStock": true
   },
   {
     "id": "snap-othe-108",
@@ -3742,7 +3957,9 @@ export const INITIAL_CATALOG = [
       0.27559,
       0.35827,
       0.24803
-    ]
+    ],
+    "stock": 17,
+    "inStock": true
   },
   {
     "id": "snap-othe-109",
@@ -3776,7 +3993,9 @@ export const INITIAL_CATALOG = [
       0.19485,
       0.2533,
       0.17536
-    ]
+    ],
+    "stock": 18,
+    "inStock": true
   },
   {
     "id": "snap-othe-110",
@@ -3810,7 +4029,9 @@ export const INITIAL_CATALOG = [
       0.28796,
       0.37434,
       0.25916
-    ]
+    ],
+    "stock": 10,
+    "inStock": true
   },
   {
     "id": "snap-othe-111",
@@ -3844,7 +4065,9 @@ export const INITIAL_CATALOG = [
       0.23916,
       0.31091,
       0.21525
-    ]
+    ],
+    "stock": 11,
+    "inStock": true
   },
   {
     "id": "snap-othe-112",
@@ -3878,7 +4101,9 @@ export const INITIAL_CATALOG = [
       0.21296,
       0.27684,
       0.19166
-    ]
+    ],
+    "stock": 12,
+    "inStock": true
   },
   {
     "id": "snap-othe-113",
@@ -3912,7 +4137,9 @@ export const INITIAL_CATALOG = [
       0.27914,
       0.36288,
       0.25122
-    ]
+    ],
+    "stock": 13,
+    "inStock": true
   },
   {
     "id": "snap-othe-114",
@@ -3946,7 +4173,9 @@ export const INITIAL_CATALOG = [
       0.21361,
       0.2777,
       0.19225
-    ]
+    ],
+    "stock": 14,
+    "inStock": true
   },
   {
     "id": "snap-othe-115",
@@ -3981,7 +4210,9 @@ export const INITIAL_CATALOG = [
       0.23579,
       0.30652,
       0.21221
-    ]
+    ],
+    "stock": 15,
+    "inStock": true
   },
   {
     "id": "snap-othe-116",
@@ -4016,7 +4247,9 @@ export const INITIAL_CATALOG = [
       0.20327,
       0.26424,
       0.18294
-    ]
+    ],
+    "stock": 16,
+    "inStock": true
   },
   {
     "id": "snap-othe-117",
@@ -4050,7 +4283,9 @@ export const INITIAL_CATALOG = [
       0.20373,
       0.26485,
       0.18336
-    ]
+    ],
+    "stock": 17,
+    "inStock": true
   },
   {
     "id": "snap-othe-118",
@@ -4085,7 +4320,9 @@ export const INITIAL_CATALOG = [
       0.21874,
       0.28436,
       0.19687
-    ]
+    ],
+    "stock": 18,
+    "inStock": true
   },
   {
     "id": "snap-othe-119",
@@ -4119,7 +4356,9 @@ export const INITIAL_CATALOG = [
       0.23909,
       0.31081,
       0.21518
-    ]
+    ],
+    "stock": 19,
+    "inStock": true
   },
   {
     "id": "snap-othe-120",
@@ -4153,7 +4392,9 @@ export const INITIAL_CATALOG = [
       0.28796,
       0.37434,
       0.25916
-    ]
+    ],
+    "stock": 11,
+    "inStock": true
   },
   {
     "id": "snap-shirt-001",
@@ -4187,7 +4428,9 @@ export const INITIAL_CATALOG = [
       0.18842,
       0.24494,
       0.32031
-    ]
+    ],
+    "stock": 31,
+    "inStock": true
   },
   {
     "id": "snap-shirt-002",
@@ -4222,7 +4465,9 @@ export const INITIAL_CATALOG = [
       0.26539,
       0.34501,
       0.45116
-    ]
+    ],
+    "stock": 32,
+    "inStock": true
   },
   {
     "id": "snap-shirt-003",
@@ -4257,7 +4502,9 @@ export const INITIAL_CATALOG = [
       0.21162,
       0.2751,
       0.19046
-    ]
+    ],
+    "stock": 8,
+    "inStock": true
   },
   {
     "id": "snap-shirt-004",
@@ -4292,7 +4539,9 @@ export const INITIAL_CATALOG = [
       0.28259,
       0.36737,
       0.25433
-    ]
+    ],
+    "stock": 9,
+    "inStock": true
   },
   {
     "id": "snap-shirt-005",
@@ -4327,7 +4576,9 @@ export const INITIAL_CATALOG = [
       0.20477,
       0.2662,
       0.18429
-    ]
+    ],
+    "stock": 10,
+    "inStock": true
   },
   {
     "id": "snap-shirt-006",
@@ -4362,7 +4613,9 @@ export const INITIAL_CATALOG = [
       0.25265,
       0.32845,
       0.22739
-    ]
+    ],
+    "stock": 11,
+    "inStock": true
   },
   {
     "id": "snap-shirt-007",
@@ -4397,7 +4650,9 @@ export const INITIAL_CATALOG = [
       0.26539,
       0.34501,
       0.45116
-    ]
+    ],
+    "stock": 12,
+    "inStock": true
   },
   {
     "id": "snap-shirt-008",
@@ -4432,7 +4687,9 @@ export const INITIAL_CATALOG = [
       0.19894,
       0.25862,
       0.3382
-    ]
+    ],
+    "stock": 13,
+    "inStock": true
   },
   {
     "id": "snap-shirt-009",
@@ -4467,7 +4724,9 @@ export const INITIAL_CATALOG = [
       0.22909,
       0.29781,
       0.38945
-    ]
+    ],
+    "stock": 14,
+    "inStock": true
   },
   {
     "id": "snap-shirt-010",
@@ -4501,7 +4760,9 @@ export const INITIAL_CATALOG = [
       0.26864,
       0.34923,
       0.24177
-    ]
+    ],
+    "stock": 31,
+    "inStock": true
   },
   {
     "id": "snap-shirt-011",
@@ -4536,7 +4797,9 @@ export const INITIAL_CATALOG = [
       0.23411,
       0.30434,
       0.2107
-    ]
+    ],
+    "stock": 32,
+    "inStock": true
   },
   {
     "id": "snap-shirt-012",
@@ -4571,7 +4834,9 @@ export const INITIAL_CATALOG = [
       0.22072,
       0.28694,
       0.19865
-    ]
+    ],
+    "stock": 8,
+    "inStock": true
   },
   {
     "id": "snap-shirt-013",
@@ -4605,7 +4870,9 @@ export const INITIAL_CATALOG = [
       0.2275,
       0.29575,
       0.38675
-    ]
+    ],
+    "stock": 9,
+    "inStock": true
   },
   {
     "id": "snap-shirt-014",
@@ -4640,7 +4907,9 @@ export const INITIAL_CATALOG = [
       0.2024,
       0.26312,
       0.34408
-    ]
+    ],
+    "stock": 10,
+    "inStock": true
   },
   {
     "id": "snap-shirt-015",
@@ -4675,7 +4944,9 @@ export const INITIAL_CATALOG = [
       0.30019,
       0.39024,
       0.27017
-    ]
+    ],
+    "stock": 11,
+    "inStock": true
   },
   {
     "id": "snap-shirt-016",
@@ -4709,7 +4980,9 @@ export const INITIAL_CATALOG = [
       0.27989,
       0.36385,
       0.2519
-    ]
+    ],
+    "stock": 12,
+    "inStock": true
   },
   {
     "id": "snap-shirt-017",
@@ -4744,7 +5017,9 @@ export const INITIAL_CATALOG = [
       0.23473,
       0.30514,
       0.39903
-    ]
+    ],
+    "stock": 13,
+    "inStock": true
   },
   {
     "id": "snap-shirt-018",
@@ -4779,7 +5054,9 @@ export const INITIAL_CATALOG = [
       0.19098,
       0.24828,
       0.32467
-    ]
+    ],
+    "stock": 14,
+    "inStock": true
   },
   {
     "id": "snap-shirt-black-001",
@@ -4797,9 +5074,25 @@ export const INITIAL_CATALOG = [
     "style": "Sartorial Minimal",
     "pattern": "Solid",
     "embedding": [
-      0.05367, 0.05367, 0.05367, 0.05367, 0, 0.26834, 0.40251, 0.20394,
-      0.24151, 0.0805, 0.48301, 0.0805, 0.0805, 0.26834, 0.34884, 0.45618
-    ]
+      0.05367,
+      0.05367,
+      0.05367,
+      0.05367,
+      0,
+      0.26834,
+      0.40251,
+      0.20394,
+      0.24151,
+      0.0805,
+      0.48301,
+      0.0805,
+      0.0805,
+      0.26834,
+      0.34884,
+      0.45618
+    ],
+    "stock": 10,
+    "inStock": true
   },
   {
     "id": "snap-shirt-black-002",
@@ -4817,9 +5110,25 @@ export const INITIAL_CATALOG = [
     "style": "Modern Tailored",
     "pattern": "Solid",
     "embedding": [
-      0.05367, 0.05367, 0.05367, 0.05367, 0, 0.26834, 0.40251, 0.20394,
-      0.24151, 0.0805, 0.48301, 0.0805, 0.0805, 0.26834, 0.34884, 0.45618
-    ]
+      0.05367,
+      0.05367,
+      0.05367,
+      0.05367,
+      0,
+      0.26834,
+      0.40251,
+      0.20394,
+      0.24151,
+      0.0805,
+      0.48301,
+      0.0805,
+      0.0805,
+      0.26834,
+      0.34884,
+      0.45618
+    ],
+    "stock": 11,
+    "inStock": true
   },
   {
     "id": "snap-shirt-black-003",
@@ -4837,8 +5146,24 @@ export const INITIAL_CATALOG = [
     "style": "Contemporary Evening",
     "pattern": "Solid",
     "embedding": [
-      0.05367, 0.05367, 0.05367, 0.05367, 0, 0.26834, 0.40251, 0.20394,
-      0.24151, 0.0805, 0.48301, 0.0805, 0.0805, 0.26834, 0.34884, 0.45618
-    ]
+      0.05367,
+      0.05367,
+      0.05367,
+      0.05367,
+      0,
+      0.26834,
+      0.40251,
+      0.20394,
+      0.24151,
+      0.0805,
+      0.48301,
+      0.0805,
+      0.0805,
+      0.26834,
+      0.34884,
+      0.45618
+    ],
+    "stock": 12,
+    "inStock": true
   }
 ];

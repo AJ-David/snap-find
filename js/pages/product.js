@@ -70,6 +70,19 @@ class ProductPageController {
     document.getElementById('product-price').textContent = formatNaira(this.product.price);
     document.getElementById('product-description').textContent = this.product.description;
 
+    // Live Stock status
+    const stockBadge = document.getElementById('product-stock-badge');
+    const stock = typeof this.product.stock === 'number' ? this.product.stock : 15;
+    if (stockBadge) {
+      if (stock > 0) {
+        stockBadge.textContent = `In Stock (${stock} available) • Ready to Ship`;
+        stockBadge.style.color = 'var(--success)';
+      } else {
+        stockBadge.textContent = `Out of Stock`;
+        stockBadge.style.color = 'var(--danger)';
+      }
+    }
+
     // Specifications
     document.getElementById('spec-colors').textContent = Array.isArray(this.product.colors)
       ? this.product.colors.join(', ')
@@ -173,9 +186,20 @@ class ProductPageController {
     }
 
     if (buyBtn) {
+      // Check stock availability
+      if (this.product.stock <= 0 || this.product.inStock === false) {
+        buyBtn.disabled = true;
+        buyBtn.textContent = 'Out of Stock';
+      }
+
       buyBtn.addEventListener('click', () => {
-        cartService.addItem(this.product, 1);
-        cartDrawer.openCheckoutModal();
+        if (this.product.stock <= 0 || this.product.inStock === false) {
+          showToast('Sorry, this product is currently out of stock.', 'error');
+          return;
+        }
+
+        // Direct Buy Now checkout without forcing bag state
+        cartDrawer.openCheckoutModal([{ ...this.product, quantity: 1 }], true);
       });
     }
   }

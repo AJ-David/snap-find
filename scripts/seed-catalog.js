@@ -14,6 +14,10 @@ async function seedCatalog() {
       console.error(`Invalid product structure: ${JSON.stringify(p)}`);
       errors++;
     }
+    if (typeof p.stock !== 'number' || p.stock < 0) {
+      console.error(`Invalid or missing stock quantity for ${p.id}`);
+      errors++;
+    }
     if (!Array.isArray(p.embedding) || p.embedding.length !== 16) {
       console.error(`Invalid embedding vector for ${p.id}: length is ${p.embedding?.length}`);
       errors++;
