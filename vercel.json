@@ -1,14 +1,35 @@
 {
-  "buildCommand": "vite build",
-  "outputDirectory": "dist",
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "app": {
+      "root": ".",
+      "framework": "vite",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "functions",
+          "format": "url",
+          "env": "FUNCTIONS_URL"
+        }
+      ]
+    },
+    "functions": {
+      "root": "functions",
+      "framework": "express"
+    }
+  },
   "rewrites": [
     {
-      "source": "/results",
-      "destination": "/results.html"
+      "source": "/api/(.*)",
+      "destination": {
+        "service": "functions"
+      }
     },
     {
-      "source": "/product",
-      "destination": "/product.html"
+      "source": "/(.*)",
+      "destination": {
+        "service": "app"
+      }
     }
   ]
 }

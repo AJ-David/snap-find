@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "build": "node -c src/index.js",
-    "start": "firebase functions:shell",
+    "start": "node src/index.js",
+    "shell": "firebase functions:shell",
     "deploy": "firebase deploy --only functions",
     "logs": "firebase functions:log"
   },

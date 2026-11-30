@@ -4,6 +4,7 @@
  * for structured product image understanding.
  */
 import { showToast } from '../components/toast.js';
+import { API_BASE_URL } from '../config/firebase.js';
 
 const STORAGE_KEY = 'snapfind_gemini_api_key';
 const STORAGE_MODEL_KEY = 'snapfind_gemini_active_model';
@@ -180,9 +181,9 @@ class GeminiService {
       }
     }
 
-    // Try Cloud Function backend proxy if available
+    // Try Cloud Function / Vercel API backend proxy if available
     try {
-      const proxyRes = await fetch('/api/analyze-image', {
+      const proxyRes = await fetch(`${API_BASE_URL}/analyze-image`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ imageBase64: dataUrl, hint })

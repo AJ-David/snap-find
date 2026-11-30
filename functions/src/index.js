@@ -20,10 +20,12 @@ const app = express();
 app.use(cors({ origin: true }));
 app.use(express.json({ limit: '12mb' }));
 
+const router = express.Router();
+
 /**
  * Health check endpoint
  */
-app.get('/health', (req, res) => {
+router.get('/health', (req, res) => {
   res.json({
     status: 'ok',
     service: 'SnapFind Visual Search API',
@@ -36,7 +38,7 @@ app.get('/health', (req, res) => {
  * POST /analyze-image
  * Body: { imageBase64: string, mimeType?: string }
  */
-app.post('/analyze-image', async (req, res) => {
+router.post('/analyze-image', async (req, res) => {
   try {
     const { imageBase64, mimeType = 'image/jpeg' } = req.body;
     if (!imageBase64) {
@@ -62,7 +64,7 @@ app.post('/analyze-image', async (req, res) => {
  * POST /match-products
  * Body: { embedding: number[], detectedAttributes: Object }
  */
-app.post('/match-products', async (req, res) => {
+router.post('/match-products', async (req, res) => {
   try {
     const { embedding, detectedAttributes } = req.body;
     if (!embedding) {
@@ -70,8 +72,13 @@ app.post('/match-products', async (req, res) => {
     }
 
     // Retrieve catalog from Firestore
-    const snapshot = await admin.firestore().collection('products').get();
-    const catalog = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    let catalog = [];
+    try {
+      const snapshot = await admin.firestore().collection('products').get();
+      catalog = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    } catch (dbErr) {
+      console.warn('Firestore products fetch error:', dbErr.message);
+    }
 
     const ranked = matchProducts(embedding, detectedAttributes, catalog);
     res.json({
@@ -93,7 +100,7 @@ app.post('/match-products', async (req, res) => {
  * POST /search-by-image
  * Body: { imageBase64: string, mimeType?: string }
  */
-app.post('/search-by-image', async (req, res) => {
+router.post('/search-by-image', async (req, res) => {
   try {
     const { imageBase64, mimeType = 'image/jpeg' } = req.body;
     if (!imageBase64) {
@@ -112,24 +119,35 @@ app.post('/search-by-image', async (req, res) => {
     const embedding = await generateVisualEmbedding(imageBase64);
 
     // 3. Query catalog from Firestore
-    const snapshot = await admin.firestore().collection('products').get();
-    const catalog = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    let catalog = [];
+    try {
+      const snapshot = await admin.firestore().collection('products').get();
+      catalog = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    } catch (dbErr) {
+      console.warn('Firestore products fetch error:', dbErr.message);
+    }
 
     // 4. Hybrid matching
     const ranked = matchProducts(embedding, attributes, catalog);
 
     // 5. Record search in searches collection
-    const searchRef = admin.firestore().collection('searches').doc();
-    await searchRef.set({
-      searchId: searchRef.id,
-      detectedAttributes: attributes,
-      resultsCount: ranked.length,
-      createdAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+    let searchId = `srch_${Date.now()}`;
+    try {
+      const searchRef = admin.firestore().collection('searches').doc();
+      searchId = searchRef.id;
+      await searchRef.set({
+        searchId: searchRef.id,
+        detectedAttributes: attributes,
+        resultsCount: ranked.length,
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+    } catch (dbErr) {
+      console.warn('Firestore record search error:', dbErr.message);
+    }
 
     res.json({
       success: true,
-      searchId: searchRef.id,
+      searchId,
       detectedAttributes: attributes,
       results: ranked
     });
@@ -147,7 +165,7 @@ app.post('/search-by-image', async (req, res) => {
  * POST /refine-search
  * Body: { searchId: string, instruction: string, activeFilters?: Object, currentSort?: string, history?: Array }
  */
-app.post('/refine-search', async (req, res) => {
+router.post('/refine-search', async (req, res) => {
   try {
     const { searchId, instruction, activeFilters = {}, currentSort = 'best_match', history = [] } = req.body;
     if (!instruction || typeof instruction !== 'string') {
@@ -157,10 +175,14 @@ app.post('/refine-search', async (req, res) => {
     let searchDocData = null;
     let searchRef = null;
     if (searchId) {
-      searchRef = admin.firestore().collection('searches').doc(searchId);
-      const docSnap = await searchRef.get();
-      if (docSnap.exists) {
-        searchDocData = docSnap.data();
+      try {
+        searchRef = admin.firestore().collection('searches').doc(searchId);
+        const docSnap = await searchRef.get();
+        if (docSnap.exists) {
+          searchDocData = docSnap.data();
+        }
+      } catch (dbErr) {
+        console.warn('Firestore searchDoc fetch error:', dbErr.message);
       }
     }
 
@@ -183,25 +205,29 @@ app.post('/refine-search', async (req, res) => {
 
     // 4. Update Firestore search document and subcollection if searchId exists
     if (searchRef) {
-      const now = admin.firestore.FieldValue.serverTimestamp();
-      await searchRef.set({
-        currentFilters: updatedFilters,
-        currentSort: updatedSort,
-        lastUpdated: now
-      }, { merge: true });
+      try {
+        const now = admin.firestore.FieldValue.serverTimestamp();
+        await searchRef.set({
+          currentFilters: updatedFilters,
+          currentSort: updatedSort,
+          lastUpdated: now
+        }, { merge: true });
 
-      // Append user message & assistant message to messages subcollection
-      await searchRef.collection('messages').add({
-        role: 'user',
-        content: instruction.trim(),
-        createdAt: now
-      });
-      await searchRef.collection('messages').add({
-        role: 'assistant',
-        content: feedbackMessage,
-        refinement: interpretation,
-        createdAt: now
-      });
+        // Append user message & assistant message to messages subcollection
+        await searchRef.collection('messages').add({
+          role: 'user',
+          content: instruction.trim(),
+          createdAt: now
+        });
+        await searchRef.collection('messages').add({
+          role: 'assistant',
+          content: feedbackMessage,
+          refinement: interpretation,
+          createdAt: now
+        });
+      } catch (dbErr) {
+        console.warn('Firestore messages update error:', dbErr.message);
+      }
     }
 
     res.json({
@@ -226,13 +252,18 @@ app.post('/refine-search', async (req, res) => {
  * POST /suggest-alternatives
  * Body: { searchId?: string, failedFilters: Object, detectedAttributes?: Object, queryEmbedding?: number[] }
  */
-app.post('/suggest-alternatives', async (req, res) => {
+router.post('/suggest-alternatives', async (req, res) => {
   try {
     const { searchId, failedFilters = {}, detectedAttributes = null, queryEmbedding = null } = req.body;
 
     // Query catalog from Firestore
-    const snapshot = await admin.firestore().collection('products').get();
-    const catalog = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    let catalog = [];
+    try {
+      const snapshot = await admin.firestore().collection('products').get();
+      catalog = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    } catch (dbErr) {
+      console.warn('Firestore catalog fetch error:', dbErr.message);
+    }
 
     const recommendations = suggestAlternatives({
       catalog,
@@ -255,4 +286,17 @@ app.post('/suggest-alternatives', async (req, res) => {
   }
 });
 
+// Mount router on both /api prefix and root /
+app.use('/api', router);
+app.use('/', router);
+
+// Standalone server initialization for Vercel Express service and local development
+const PORT = process.env.PORT || 5001;
+if (!process.env.FUNCTION_NAME && !process.env.K_SERVICE) {
+  app.listen(PORT, () => {
+    console.log(`[SnapFind Functions Service] Listening on port ${PORT}`);
+  });
+}
+
+export default app;
 export const api = onRequest({ cors: true, timeoutSeconds: 60, memory: '512MiB' }, app);
