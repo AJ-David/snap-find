@@ -11,7 +11,7 @@ export const ImageService = {
    * @param {number} maxDimension
    * @returns {Promise<string>} Data URL
    */
-  readAndCompressImage(file, maxDimension = 1200) {
+  readAndCompressImage(file, maxDimension = 960) {
     return new Promise((resolve, reject) => {
       const validation = validateImageFile(file);
       if (!validation.valid) {
@@ -43,8 +43,8 @@ export const ImageService = {
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, width, height);
 
-          // Export as JPEG with 0.88 quality
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.88);
+          // Export as JPEG with 0.82 quality for optimal size / vision detail balance
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.82);
           resolve(compressedDataUrl);
         };
         img.src = reader.result;

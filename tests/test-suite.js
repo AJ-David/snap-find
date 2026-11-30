@@ -14,6 +14,8 @@ import { memoryService } from '../js/services/memory-service.js';
 import { Storage } from '../js/utils/storage.js';
 import { productService } from '../js/services/product-service.js';
 import { validateCustomerInfo, prepareOrderItems, generateOrderId, createOrder, verifyPayment, getOrder } from '../functions/src/orders.js';
+import { validateStructuredAttributes } from '../functions/src/analyze-image.js';
+import { geminiService } from '../js/services/gemini-service.js';
 
 let passed = 0;
 let total = 0;
@@ -595,6 +597,78 @@ it('createOrder must create pending order, initialize payment session, and suppo
   assert(verifyResult.success, 'verifyPayment must return success: true');
   assert.strictEqual(verifyResult.order.status, 'paid');
   assert.strictEqual(verifyResult.order.orderStage, 'processing');
+});
+
+section('10. Testing Multimodal Image Analysis Pipeline & Model Resilience');
+
+it('validateStructuredAttributes must normalize raw Gemini outputs and sanitize incomplete fields', () => {
+  // Complete valid response
+  const completeRaw = {
+    category: 'fashion',
+    productType: 'Tailored Linen Overshirt',
+    colors: ['Olive Green', 'Tan'],
+    style: 'Casual Chic',
+    material: 'Linen',
+    pattern: 'Solid',
+    visualDescription: 'Olive green relaxed fit overshirt.'
+  };
+  const sanitized = validateStructuredAttributes(completeRaw);
+  assert.strictEqual(sanitized.category, 'Fashion');
+  assert.strictEqual(sanitized.productType, 'Tailored Linen Overshirt');
+  assert.strictEqual(sanitized.colors.length, 2);
+
+  // Incomplete / null input must never throw and supply valid defaults
+  const emptySanitized = validateStructuredAttributes(null);
+  assert(emptySanitized.category, 'Must provide category fallback');
+  assert(emptySanitized.productType, 'Must provide productType fallback');
+  assert(Array.isArray(emptySanitized.colors), 'Colors must be an array');
+  assert(emptySanitized.style, 'Must provide style fallback');
+  assert(emptySanitized.material, 'Must provide material fallback');
+  assert(emptySanitized.pattern, 'Must provide pattern fallback');
+  assert(emptySanitized.visualDescription, 'Must provide visualDescription fallback');
+});
+
+it('geminiService.getDefaultAttributes must produce complete, valid 8-category attributes', () => {
+  const defaults = geminiService.getDefaultAttributes();
+  assert.strictEqual(defaults.category, 'Fashion');
+  assert.strictEqual(defaults.productType, 'Shirt');
+  assert(Array.isArray(defaults.colors) && defaults.colors.length > 0);
+  assert(defaults.style);
+  assert(defaults.material);
+  assert(defaults.pattern);
+  assert(defaults.visualDescription);
+});
+
+it('Storage.setSession and Storage.getSession must maintain state resilience across memory store', () => {
+  const testKey = 'snapfind_test_pipeline_key';
+  const testData = { searchId: 'srch_test_123', imageUrl: 'data:image/jpeg;base64,fakeimage', queryName: 'test query' };
+
+  Storage.setSession(testKey, testData);
+  const retrieved = Storage.getSession(testKey);
+
+  assert(retrieved !== null, 'Session storage must retrieve persisted object');
+  assert.strictEqual(retrieved.searchId, 'srch_test_123');
+  assert.strictEqual(retrieved.queryName, 'test query');
+
+  Storage.removeSession(testKey);
+  assert.strictEqual(Storage.getSession(testKey), null, 'Key must be removed');
+});
+
+it('HybridMatchingEngine must gracefully rank products when provided with fallback attributes', () => {
+  const engine = new HybridMatchingEngine();
+  const dummyEmbedding = new Array(16).fill(0.25);
+  const fallbackAttrs = geminiService.getDefaultAttributes();
+
+  const results = engine.rankProducts({
+    queryEmbedding: dummyEmbedding,
+    detectedAttributes: fallbackAttrs,
+    catalog: INITIAL_CATALOG,
+    enforceStrictGrouping: false
+  });
+
+  assert(Array.isArray(results) && results.length > 0, 'Must produce ranked products');
+  assert(results[0].matchScore >= 30, 'Match score must be calculated');
+  assert(results[0].matchExplanation, 'Must generate match explanation');
 });
 
 async function runAllTests() {

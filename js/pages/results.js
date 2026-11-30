@@ -119,7 +119,10 @@ class ResultsPageController {
         });
       }
 
-      if (searchDoc || (this.activeSearch && this.activeSearch.imageUrl)) {
+      const hasActiveSearch = Boolean(this.activeSearch && this.activeSearch.imageUrl);
+      const hasSearchDoc = Boolean(searchDoc && searchDoc.imageUrl);
+
+      if (hasActiveSearch || hasSearchDoc) {
         await this.handleVisualSearch(searchDoc);
       } else {
         this.handleExploreMode(this.catalog);
@@ -127,9 +130,12 @@ class ResultsPageController {
     } catch (err) {
       console.error('[Results] Error during search pipeline:', err);
       this.productGridEl.innerHTML = '';
+      this.productGridEl.style.display = 'none';
+      if (this.noResultsMountEl) this.noResultsMountEl.style.display = 'none';
+      this.emptyStateEl.style.display = 'none';
       this.errorStateEl.style.display = 'flex';
       const desc = document.getElementById('error-desc');
-      if (desc) desc.textContent = err.message || 'Error processing visual search.';
+      if (desc) desc.textContent = err.message || 'We encountered an issue analyzing this image. Please retry or pick a different photo.';
     }
   }
 
@@ -137,23 +143,34 @@ class ResultsPageController {
     let searchDoc = existingSearchDoc;
     let aiSource = searchDoc?.aiSource || (geminiService.hasApiKey() ? 'gemini' : 'cv');
 
-    if (!searchDoc) {
-      const { searchId, imageUrl, queryName, detectedAttributes } = this.activeSearch || {};
-      this.searchId = searchId || memoryService.generateSearchId();
+    // Determine if this search session needs initial AI multimodal analysis
+    // A document needs analysis if it has no doc yet OR if detectedAttributes has not been populated
+    const needsAnalysis = !searchDoc || !searchDoc.detectedAttributes;
+
+    if (needsAnalysis) {
+      const activeData = this.activeSearch || searchDoc || {};
+      const searchId = activeData.searchId || searchDoc?.searchId || memoryService.generateSearchId();
+      const imageUrl = activeData.imageUrl || searchDoc?.imageUrl;
+      const queryName = activeData.queryName || searchDoc?.queryName || '';
+      let attributes = activeData.detectedAttributes || searchDoc?.detectedAttributes;
+
+      if (!imageUrl) {
+        throw new Error('No product image found. Please upload or select a photo to search.');
+      }
+
+      this.searchId = searchId;
 
       // 1. Multimodal visual embedding
       this.queryEmbedding = await extractClientVisualEmbedding(imageUrl);
 
       // 2. Multimodal AI Attribute Understanding
-      let attributes = detectedAttributes;
-
       if (!attributes) {
         const aiResult = await geminiService.analyzeImage(imageUrl, queryName);
         attributes = aiResult.attributes;
         aiSource = aiResult.source;
       }
 
-      this.detectedAttributes = attributes;
+      this.detectedAttributes = attributes || geminiService.getDefaultAttributes();
       this.aiSource = aiSource;
 
       // 3. Initialize persistent search session in memoryService
@@ -161,16 +178,20 @@ class ResultsPageController {
         searchId: this.searchId,
         imageUrl,
         queryName: queryName || '',
-        detectedAttributes: attributes,
+        detectedAttributes: this.detectedAttributes,
         queryEmbedding: this.queryEmbedding,
         initialSort: 'best_match'
       });
       searchDoc.aiSource = aiSource;
-      memoryService.saveSearchState(this.searchId, { aiSource });
+      memoryService.saveSearchState(this.searchId, {
+        aiSource,
+        detectedAttributes: this.detectedAttributes,
+        queryEmbedding: this.queryEmbedding
+      });
     } else {
       // Restoring from memory
       this.searchId = searchDoc.searchId;
-      this.detectedAttributes = searchDoc.detectedAttributes;
+      this.detectedAttributes = searchDoc.detectedAttributes || geminiService.getDefaultAttributes();
       this.queryEmbedding = searchDoc.queryEmbedding || await extractClientVisualEmbedding(searchDoc.imageUrl);
       this.currentFilters = searchDoc.currentFilters || {};
       this.currentSort = searchDoc.currentSort || 'best_match';
@@ -406,6 +427,7 @@ class ResultsPageController {
   }
 
   renderMatchedResultsState() {
+    this.errorStateEl.style.display = 'none';
     if (this.noResultsMountEl) this.noResultsMountEl.style.display = 'none';
     this.emptyStateEl.style.display = 'none';
     this.productGridEl.style.display = 'grid';
@@ -417,12 +439,13 @@ class ResultsPageController {
    * Renders intelligent no-results diagnostic, relaxed alternatives, and actionable adjustments
    */
   renderNoResultsState() {
+    this.errorStateEl.style.display = 'none';
     this.productGridEl.innerHTML = '';
     this.productGridEl.style.display = 'none';
-    this.emptyStateEl.style.display = 'none';
     this.visibleCountText.textContent = '0 exact matches';
 
     if (this.noResultsMountEl) {
+      this.emptyStateEl.style.display = 'none';
       this.noResultsMountEl.style.display = 'block';
 
       const recommendationData = recommendationService.generateAlternatives({
@@ -437,6 +460,8 @@ class ResultsPageController {
         recommendationData,
         onAdjustmentClick: (adj) => this.handleActionableAdjustment(adj)
       });
+    } else {
+      this.emptyStateEl.style.display = 'flex';
     }
   }
 

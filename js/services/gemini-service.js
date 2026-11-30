@@ -304,7 +304,20 @@ Return ONLY a structured JSON object with this exact schema:
             const data = await response.json();
             const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
             if (text) {
-              const parsed = JSON.parse(text);
+              const cleanText = text
+                .replace(/^```json\s*/i, '')
+                .replace(/^```\s*/i, '')
+                .replace(/```\s*$/i, '')
+                .trim();
+              let parsed;
+              try {
+                parsed = JSON.parse(cleanText);
+              } catch (e) {
+                const match = cleanText.match(/\{[\s\S]*\}/);
+                if (match) parsed = JSON.parse(match[0]);
+                else throw e;
+              }
+
               let category = parsed.category || 'Other consumer products';
               const match = ALLOWED_CATEGORIES.find(c => c.toLowerCase() === category.toLowerCase());
               if (match) category = match;
@@ -423,6 +436,10 @@ Return ONLY a structured JSON object with this exact schema:
    * @returns {Promise<Object>}
    */
   async clientComputerVisionAnalyze(dataUrl, hint = '') {
+    if (!dataUrl) {
+      return this.getDefaultAttributes();
+    }
+
     return new Promise((resolve) => {
       const img = new Image();
       img.crossOrigin = 'anonymous';

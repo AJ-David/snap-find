@@ -60,7 +60,14 @@ export const Storage = {
     try {
       if (typeof window !== 'undefined' && window.sessionStorage) {
         const item = window.sessionStorage.getItem(key);
-        return item ? JSON.parse(item) : fallback;
+        if (item) return JSON.parse(item);
+
+        // Fallback to localStorage if sessionStorage was pruned
+        if (window.localStorage) {
+          const localItem = window.localStorage.getItem(key);
+          if (localItem) return JSON.parse(localItem);
+        }
+        return fallback;
       }
       return sessionMemoryStore.has(key) ? JSON.parse(sessionMemoryStore.get(key)) : fallback;
     } catch (e) {
@@ -72,7 +79,27 @@ export const Storage = {
     try {
       const serialized = JSON.stringify(value);
       if (typeof window !== 'undefined' && window.sessionStorage) {
-        window.sessionStorage.setItem(key, serialized);
+        try {
+          window.sessionStorage.setItem(key, serialized);
+        } catch (quotaErr) {
+          // If sessionStorage quota exceeded, prune older search docs
+          try {
+            for (let i = window.sessionStorage.length - 1; i >= 0; i--) {
+              const k = window.sessionStorage.key(i);
+              if (k && k !== key && (k.startsWith('snapfind_search_doc_') || k.startsWith('snapfind_cache_'))) {
+                window.sessionStorage.removeItem(k);
+              }
+            }
+            window.sessionStorage.setItem(key, serialized);
+          } catch (retryErr) {
+            // Backup to localStorage
+            if (window.localStorage) {
+              try { window.localStorage.setItem(key, serialized); } catch (_) {}
+            }
+          }
+        }
+        // Also keep in-memory backup
+        sessionMemoryStore.set(key, serialized);
         return true;
       }
       sessionMemoryStore.set(key, serialized);
@@ -84,11 +111,11 @@ export const Storage = {
 
   removeSession(key) {
     try {
-      if (typeof window !== 'undefined' && window.sessionStorage) {
-        window.sessionStorage.removeItem(key);
-      } else {
-        sessionMemoryStore.delete(key);
+      if (typeof window !== 'undefined') {
+        if (window.sessionStorage) window.sessionStorage.removeItem(key);
+        if (window.localStorage) window.localStorage.removeItem(key);
       }
+      sessionMemoryStore.delete(key);
     } catch (e) {}
   }
 };
